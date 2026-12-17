@@ -1221,7 +1221,7 @@ func (a *app) detailHero(c *ui.Context, t *titlePage, posterSrc ui.ImageSource) 
 						AlignItems(ui.Center).Cursor(ui.CursorPointer).Disabled(playingNow).Label(shown)
 					bg := p.accent
 					if playingNow {
-						bg = ui.RGBA(227, 168, 87, 0.55)
+						bg = p.accent.Alpha(0.55)
 					} else if cta.Hovered() {
 						bg = p.accentHover
 					}
@@ -1448,7 +1448,7 @@ func (a *app) detailSourceStrip(c *ui.Context, candidates []library.Item) {
 					Tooltip("点击停止后台找源").Label("停止后台找源")
 				bg := p.accentSoft
 				if stopBtn.Hovered() {
-					bg = ui.RGBA(227, 168, 87, 0.26)
+					bg = p.accent.Alpha(0.26)
 				}
 				stopBtn.Background(stopBtn.AnimateColor("detail-search-bg", bg, animColor)).Border(1, p.accentBorder)
 				stopBtn.Children(func() {
