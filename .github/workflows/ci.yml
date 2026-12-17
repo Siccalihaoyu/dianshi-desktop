@@ -1,0 +1,125 @@
+name: ci
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.run_id }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  changes:
+    runs-on: ubuntu-latest
+    outputs:
+      skip_tests: ${{ steps.diff.outputs.skip_tests }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
+          persist-credentials: false
+      - name: Validate mygo.json
+        run: jq -es 'length == 1 and (.[0].version | strings | test("\\S"))' mygo.json
+      - id: diff
+        name: Check changed paths
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+          PUSH_BEFORE: ${{ github.event.before }}
+        run: |
+          if [ "$EVENT_NAME" = "pull_request" ]; then
+            BASE="HEAD^1"
+          elif [ -n "$PUSH_BEFORE" ] && git cat-file -e "$PUSH_BEFORE^{commit}" 2>/dev/null; then
+            BASE="$PUSH_BEFORE"
+          else
+            echo 'skip_tests=false' >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          # Only the top-level version may change. Other settings affect packaging and updates.
+          if git diff --quiet "$BASE" HEAD -- . \
+               ':(top,exclude,glob)*.md' ':(top,exclude,glob)docs/**' ':(top,exclude)mygo.json' &&
+             git show "$BASE:mygo.json" | jq -es 'map(del(.version)) | length == 2 and .[0] == .[1]' - mygo.json; then
+            echo 'skip_tests=true' >> "$GITHUB_OUTPUT"
+          else
+            echo 'skip_tests=false' >> "$GITHUB_OUTPUT"
+          fi
+
+  test:
+    needs: changes
+    if: >-
+      !cancelled() && needs.changes.result == 'success' && needs.changes.outputs.skip_tests == 'false'
+    # A docs/version-only push must not cancel the previous main commit's tests.
+    concurrency:
+      group: ${{ github.workflow }}-test-${{ github.event.pull_request.number || github.ref }}-${{ matrix.os }}-${{ matrix.suite }}
+      cancel-in-progress: true
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest]
+        suite: [player, playlist, remaining]
+        include:
+          # Keep macOS to one runner so hosted arm64 capacity limits do not abandon jobs.
+          - os: macos-latest
+            suite: all
+          - os: windows-latest
+            suite: windows
+          - os: windows-11-arm
+            suite: windows
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      # Linux covers the minimum. Desktop images often include a newer patch of that Go release.
+      - name: Select Go version
+        id: go-version
+        shell: bash
+        env:
+          PATCH_RANGE: ${{ runner.os != 'Linux' && '~' || '' }}
+        run: awk '$1 == "go" { print "version=" ENVIRON["PATCH_RANGE"] $2 }' go.mod >> "$GITHUB_OUTPUT"
+      - uses: actions/setup-go@v5
+        with:
+          go-version: ${{ steps.go-version.outputs.version }}
+      - name: Vet
+        if: runner.os == 'Linux' && matrix.suite == 'remaining'
+        run: go vet ./...
+      - name: Test poster Worker
+        if: runner.os == 'Linux' && matrix.suite == 'remaining'
+        run: node --test tools/poster-worker/worker.test.mjs
+      - name: Race Test
+        if: runner.os == 'Linux'
+        env:
+          SUITE: ${{ matrix.suite }}
+        run: |
+          player='^Test(Player|Danmaku)'
+          playlist='^Test(Floating|Local|Live)'
+          # The complement also covers new tests, examples and fuzz seeds.
+          case "$SUITE" in
+            player)    set -- -run "$player" ;;
+            playlist)  set -- -run "$playlist" ;;
+            remaining) set -- -skip "$player|$playlist" ;;
+            *) exit 1 ;;
+          esac
+          go test -race -vet=off -count=1 -timeout 30m "$@" ./...
+      - name: Test
+        if: runner.os != 'Linux'
+        run: go test -vet=off -count=1 ./...
+
+  required:
+    # Keep a single required check for all PRs, including metadata-only changes.
+    name: CI result
+    needs: [changes, test]
+    # A superseded main job is cancelled, not a test failure.
+    if: ${{ always() && (github.event_name == 'pull_request' || needs.test.result != 'cancelled') }}
+    runs-on: ubuntu-latest
+    steps:
+      - name: Verify test result or metadata-only skip
+        env:
+          TEST_RESULT: ${{ needs.test.result }}
+          CHANGES_RESULT: ${{ needs.changes.result }}
+          SKIP_TESTS: ${{ needs.changes.outputs.skip_tests }}
+        run: |
+          [ "$TEST_RESULT" = success ] || [ "$CHANGES_RESULT/$SKIP_TESTS/$TEST_RESULT" = success/true/skipped ]

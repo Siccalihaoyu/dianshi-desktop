@@ -1,0 +1,10 @@
+/build/
+/dist/
+/.mygo/
+/.idea/
+/cmd/qiuqiu/qiuqiu
+mygo_windows_*.syso
+*.exe
+*.apk
+.DS_Store
+mygo-update.key

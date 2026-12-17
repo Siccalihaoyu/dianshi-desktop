@@ -1,0 +1,8 @@
+{
+  "version": "0.9",
+  "notes": "旧版 macOS 通用包用户经此清单过渡到分架构安装包。",
+  "date": "2026-11-25T06:48:24Z",
+  "url": "https://github.com/arixbit/qiuqiu-desktop/releases/download/0.9/qiuqiu-0.9-darwin-universal.tar.gz",
+  "size": 48762423,
+  "signature": "nujHXY1SqVDnxnOQYA9gGHY6gK8U7KiLdulUrAogJSlJ24GvOLysdILydd0+l/idYzkMdzqw5DfvZUsf/ieoDw=="
+}

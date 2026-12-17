@@ -1,0 +1,326 @@
+package main
+
+import (
+	"github.com/egoist/mygo/plugins/glass"
+	"github.com/egoist/mygo/ui"
+)
+
+// skinSpec is one appearance in 外观中心. Only tokens are stored here — colors,
+// wallpaper, corner radius — so layout, spacing and every interaction stay
+// exactly as they are while the whole set changes mood.
+type skinSpec struct {
+	ID   string
+	Name string
+	Tag  string // one short line under the name
+	From string // the product or mood the skin answers to
+
+	Light bool
+
+	BG, BG2   ui.Color
+	FG, Muted ui.Color
+	Card      ui.Color
+	CardHover ui.Color
+	Border    ui.Color
+	Accent    ui.Color
+	Accent2   ui.Color
+	OnAccent  ui.Color
+	Radius    float32
+
+	Wall ui.LinearGradient
+}
+
+// skinGrad builds a wallpaper gradient from (color, stop) pairs written in the
+// same order as the CSS the skin pack used.
+func skinGrad(angle float32, stops ...any) ui.LinearGradient {
+	g := ui.LinearGradient{Angle: angle}
+	for i := 0; i+1 < len(stops); i += 2 {
+		col, _ := stops[i].(ui.Color)
+		at := float32(0)
+		switch v := stops[i+1].(type) {
+		case float32:
+			at = v
+		case float64:
+			at = float32(v)
+		case int:
+			at = float32(v)
+		}
+		g.Stops = append(g.Stops, ui.GradientStop{Color: col, At: at})
+	}
+	return g
+}
+
+// appSkins is 外观中心's catalogue: the app's own 暗金 look, the four moods that
+// survived the cut, and one skin per product the player is measured against.
+// The empty ID is 暗金 itself, kept as the way back home.
+var appSkins = []skinSpec{
+	{
+		ID: "", Name: "电视 · 暗金", Tag: "出厂样貌，暖金点缀", From: "电视",
+		BG: ui.Hex("#07080a"), BG2: ui.Hex("#171a1f"),
+		FG: ui.Hex("#f5f5f7"), Muted: ui.RGBA(206, 208, 214, 0.76),
+		Card: ui.RGBA(13, 14, 18, 0.50), CardHover: ui.RGBA(22, 24, 29, 0.62),
+		Border: ui.RGBA(255, 255, 255, 0.08),
+		Accent: brandAccentDark, Accent2: ui.RGB(252, 206, 98), OnAccent: ui.RGB(24, 18, 8),
+		Radius: 14,
+		Wall:   darkBackdrop,
+	},
+	{
+		ID: "apple", Name: "苹果风 · 高级感", Tag: "冷灰玻璃，克制留白", From: "Apple 系统",
+		BG: ui.Hex("#0B0B0C"), BG2: ui.Hex("#17171A"),
+		FG: ui.Hex("#F5F5F7"), Muted: ui.Hex("#98989D"),
+		Card: ui.RGBA(255, 255, 255, 0.06), CardHover: ui.RGBA(255, 255, 255, 0.12),
+		Border: ui.RGBA(255, 255, 255, 0.10),
+		Accent: ui.Hex("#0A84FF"), Accent2: ui.Hex("#5E5CE6"), OnAccent: ui.Hex("#FFFFFF"),
+		Radius: 20,
+		Wall:   skinGrad(180, ui.Hex("#1C1C1F"), 0, ui.Hex("#0B0B0C"), 1),
+	},
+	{
+		ID: "ocean", Name: "大海", Tag: "青绿深水，暖橙撞色", From: "海洋",
+		BG: ui.Hex("#04263A"), BG2: ui.Hex("#06364D"),
+		FG: ui.Hex("#EAF7FF"), Muted: ui.Hex("#7FA8BE"),
+		Card: ui.RGBA(8, 70, 96, 0.45), CardHover: ui.RGBA(12, 96, 124, 0.55),
+		Border: ui.RGBA(120, 220, 235, 0.25),
+		Accent: ui.Hex("#20C6C6"), Accent2: ui.Hex("#FF8A5B"), OnAccent: ui.Hex("#022B33"),
+		Radius: 18,
+		Wall:   skinGrad(180, ui.Hex("#0A4E6E"), 0, ui.Hex("#04263A"), 0.55, ui.Hex("#021A28"), 1),
+	},
+	{
+		ID: "grassland", Name: "草原", Tag: "黄昏草地，暖金日光", From: "草原",
+		BG: ui.Hex("#10261A"), BG2: ui.Hex("#1B3A24"),
+		FG: ui.Hex("#F2F7EC"), Muted: ui.Hex("#9FB4A1"),
+		Card: ui.RGBA(30, 70, 45, 0.55), CardHover: ui.RGBA(42, 94, 58, 0.65),
+		Border: ui.RGBA(200, 220, 150, 0.22),
+		Accent: ui.Hex("#C9A227"), Accent2: ui.Hex("#7FC24A"), OnAccent: ui.Hex("#1A1206"),
+		Radius: 20,
+		Wall:   skinGrad(180, ui.Hex("#C9C57A"), 0, ui.Hex("#2C5433"), 0.55, ui.Hex("#10261A"), 1),
+	},
+	{
+		ID: "sky", Name: "蓝天白云", Tag: "通透浅色，清爽日间", From: "天空",
+		Light: true,
+		BG:    ui.Hex("#EAF4FF"), BG2: ui.Hex("#F7FBFF"),
+		FG: ui.Hex("#12314F"), Muted: ui.Hex("#6B8AA6"),
+		Card: ui.RGBA(255, 255, 255, 0.85), CardHover: ui.Hex("#FFFFFF"),
+		Border: ui.RGBA(20, 80, 140, 0.12),
+		Accent: ui.Hex("#2E90E8"), Accent2: ui.Hex("#79C7F5"), OnAccent: ui.Hex("#FFFFFF"),
+		Radius: 20,
+		Wall:   skinGrad(180, ui.Hex("#BFE4FF"), 0, ui.Hex("#EAF4FF"), 0.6, ui.Hex("#FFFFFF"), 1),
+	},
+	{
+		ID: "xp", Name: "复古 XP", Tag: "蓝天绿野，经典银窗", From: "Windows XP",
+		Light: true,
+		BG:    ui.Hex("#3A6EA5"), BG2: ui.Hex("#ECE9D8"),
+		FG: ui.Hex("#1A1A1A"), Muted: ui.Hex("#5A6B7A"),
+		Card: ui.Hex("#FFFFFF"), CardHover: ui.Hex("#F5F7FF"),
+		Border: ui.Hex("#7F9DB9"),
+		Accent: ui.Hex("#316AC5"), Accent2: ui.Hex("#3FA33F"), OnAccent: ui.Hex("#FFFFFF"),
+		Radius: 3,
+		Wall:   skinGrad(180, ui.Hex("#4A9BE8"), 0, ui.Hex("#A8D8F5"), 0.45, ui.Hex("#4E8B3A"), 1),
+	},
+
+	// ---- ten products the player is measured against ----
+	{
+		ID: "spotify", Name: "Spotify", Tag: "纯黑字号先行，一抹荧光绿", From: "Spotify",
+		BG: ui.Hex("#000000"), BG2: ui.Hex("#121212"),
+		FG: ui.Hex("#FFFFFF"), Muted: ui.Hex("#A7A7A7"),
+		Card: ui.RGBA(255, 255, 255, 0.07), CardHover: ui.RGBA(255, 255, 255, 0.14),
+		Border: ui.RGBA(255, 255, 255, 0.10),
+		Accent: ui.Hex("#1DB954"), Accent2: ui.Hex("#1ED760"), OnAccent: ui.Hex("#04150A"),
+		Radius: 8,
+		Wall:   skinGrad(180, ui.Hex("#121212"), 0, ui.Hex("#000000"), 1),
+	},
+	{
+		ID: "applemusic", Name: "Apple Music", Tag: "纯白纸面，品红一点点", From: "Apple Music",
+		Light: true,
+		BG:    ui.Hex("#F5F5F7"), BG2: ui.Hex("#FFFFFF"),
+		FG: ui.Hex("#1D1D1F"), Muted: ui.Hex("#6E6E73"),
+		Card: ui.Hex("#FFFFFF"), CardHover: ui.Hex("#F0F0F2"),
+		Border: ui.RGBA(0, 0, 0, 0.08),
+		Accent: ui.Hex("#FA2D48"), Accent2: ui.Hex("#FB5C74"), OnAccent: ui.Hex("#FFFFFF"),
+		Radius: 14,
+		Wall:   skinGrad(180, ui.Hex("#FFFFFF"), 0, ui.Hex("#F5F5F7"), 1),
+	},
+	{
+		ID: "netflix", Name: "Netflix", Tag: "黑场剧照，字幕红", From: "Netflix",
+		BG: ui.Hex("#000000"), BG2: ui.Hex("#141414"),
+		FG: ui.Hex("#FFFFFF"), Muted: ui.Hex("#B3B3B3"),
+		Card: ui.RGBA(255, 255, 255, 0.08), CardHover: ui.RGBA(255, 255, 255, 0.16),
+		Border: ui.RGBA(255, 255, 255, 0.12),
+		Accent: ui.Hex("#E50914"), Accent2: ui.Hex("#F6121D"), OnAccent: ui.Hex("#FFFFFF"),
+		Radius: 4,
+		Wall:   skinGrad(180, ui.Hex("#1A1A1A"), 0, ui.Hex("#000000"), 1),
+	},
+	{
+		ID: "youtube", Name: "YouTube", Tag: "深灰画布，红色播放键", From: "YouTube",
+		BG: ui.Hex("#0F0F0F"), BG2: ui.Hex("#212121"),
+		FG: ui.Hex("#F1F1F1"), Muted: ui.Hex("#AAAAAA"),
+		Card: ui.RGBA(255, 255, 255, 0.08), CardHover: ui.RGBA(255, 255, 255, 0.15),
+		Border: ui.RGBA(255, 255, 255, 0.12),
+		Accent: ui.Hex("#FF0033"), Accent2: ui.Hex("#FF4E45"), OnAccent: ui.Hex("#FFFFFF"),
+		Radius: 10,
+		Wall:   skinGrad(180, ui.Hex("#212121"), 0, ui.Hex("#0F0F0F"), 1),
+	},
+	{
+		ID: "disney", Name: "Disney+", Tag: "深海军蓝，魔法青", From: "Disney+",
+		BG: ui.Hex("#040814"), BG2: ui.Hex("#0E1B3D"),
+		FG: ui.Hex("#F5F7FA"), Muted: ui.Hex("#93A5C4"),
+		Card: ui.RGBA(20, 40, 86, 0.65), CardHover: ui.RGBA(28, 56, 116, 0.75),
+		Border: ui.RGBA(0, 168, 225, 0.30),
+		Accent: ui.Hex("#00A8E1"), Accent2: ui.Hex("#1F80E0"), OnAccent: ui.Hex("#04121F"),
+		Radius: 12,
+		Wall:   skinGrad(160, ui.Hex("#0E1B3D"), 0, ui.Hex("#040814"), 1),
+	},
+	{
+		ID: "bilibili", Name: "哔哩哔哩", Tag: "白底粉线，二级蓝", From: "哔哩哔哩",
+		Light: true,
+		BG:    ui.Hex("#F6F7F8"), BG2: ui.Hex("#FFFFFF"),
+		FG: ui.Hex("#18191C"), Muted: ui.Hex("#61666D"),
+		Card: ui.Hex("#FFFFFF"), CardHover: ui.Hex("#F1F2F3"),
+		Border: ui.RGBA(0, 0, 0, 0.06),
+		Accent: ui.Hex("#FB7299"), Accent2: ui.Hex("#23ADE5"), OnAccent: ui.Hex("#FFFFFF"),
+		Radius: 10,
+		Wall:   skinGrad(180, ui.Hex("#FFFFFF"), 0, ui.Hex("#F6F7F8"), 1),
+	},
+	{
+		ID: "netease", Name: "网易云音乐", Tag: "黑胶黑场，封面红", From: "网易云音乐",
+		BG: ui.Hex("#0D0D0D"), BG2: ui.Hex("#1A1A1A"),
+		FG: ui.Hex("#F2F2F2"), Muted: ui.Hex("#9A9A9A"),
+		Card: ui.RGBA(255, 255, 255, 0.06), CardHover: ui.RGBA(255, 255, 255, 0.12),
+		Border: ui.RGBA(255, 255, 255, 0.10),
+		Accent: ui.Hex("#EC4141"), Accent2: ui.Hex("#C20C0C"), OnAccent: ui.Hex("#FFFFFF"),
+		Radius: 8,
+		Wall:   skinGrad(180, ui.Hex("#1A1A1A"), 0, ui.Hex("#0D0D0D"), 1),
+	},
+	{
+		ID: "qqmusic", Name: "QQ 音乐", Tag: "暗场青绿，轻盈圆角", From: "QQ 音乐",
+		BG: ui.Hex("#0B0B0F"), BG2: ui.Hex("#16161C"),
+		FG: ui.Hex("#F5F5F7"), Muted: ui.Hex("#9A9AA5"),
+		Card: ui.RGBA(255, 255, 255, 0.06), CardHover: ui.RGBA(255, 255, 255, 0.12),
+		Border: ui.RGBA(255, 255, 255, 0.10),
+		Accent: ui.Hex("#31C27C"), Accent2: ui.Hex("#7BE0B0"), OnAccent: ui.Hex("#04170E"),
+		Radius: 12,
+		Wall:   skinGrad(180, ui.Hex("#16161C"), 0, ui.Hex("#0B0B0F"), 1),
+	},
+	{
+		ID: "steam", Name: "Steam", Tag: "钢蓝机库，青色高亮", From: "Steam",
+		BG: ui.Hex("#171A21"), BG2: ui.Hex("#1B2838"),
+		FG: ui.Hex("#C7D5E0"), Muted: ui.Hex("#8F98A0"),
+		Card: ui.RGBA(42, 71, 94, 0.55), CardHover: ui.RGBA(52, 88, 116, 0.65),
+		Border: ui.RGBA(102, 192, 244, 0.25),
+		Accent: ui.Hex("#66C0F4"), Accent2: ui.Hex("#1A9FFF"), OnAccent: ui.Hex("#06131C"),
+		Radius: 6,
+		Wall:   skinGrad(160, ui.Hex("#1B2838"), 0, ui.Hex("#171A21"), 1),
+	},
+	{
+		ID: "ps5", Name: "PlayStation 5", Tag: "白机身，系统蓝", From: "PlayStation 5",
+		Light: true,
+		BG:    ui.Hex("#F2F3F5"), BG2: ui.Hex("#FFFFFF"),
+		FG: ui.Hex("#1B1B1F"), Muted: ui.Hex("#5F6368"),
+		Card: ui.Hex("#FFFFFF"), CardHover: ui.Hex("#EDEEF2"),
+		Border: ui.RGBA(0, 0, 0, 0.10),
+		Accent: ui.Hex("#0072CE"), Accent2: ui.Hex("#2E6BE6"), OnAccent: ui.Hex("#FFFFFF"),
+		Radius: 16,
+		Wall:   skinGrad(180, ui.Hex("#FFFFFF"), 0, ui.Hex("#EDEEF2"), 1),
+	},
+}
+
+// activeSkin is the appearance in force. It lives next to paletteFor because
+// palettes are built deep inside every view with no app handle; one process
+// shows one skin, so a package-level switch is the honest model here.
+var activeSkin *skinSpec
+
+func skinByID(id string) *skinSpec {
+	for i := range appSkins {
+		if appSkins[i].ID == id {
+			return &appSkins[i]
+		}
+	}
+	return nil
+}
+
+func setActiveSkin(id string) {
+	activeSkin = skinByID(id)
+}
+
+// applySkin repaints the palette with one skin's tokens: surfaces, text,
+// accents, glass tints, corner radius and the wallpaper behind every page.
+func applySkin(p *appPalette, s *skinSpec) {
+	if s == nil || s.ID == "" {
+		// 暗金 is the palette paletteFor already built, untouched.
+		return
+	}
+	p.skinID = s.ID
+	p.radius = s.Radius
+	p.backdrop = s.Wall
+	p.paneBg = s.BG2
+
+	p.sidebarBg = s.BG2.Alpha(0.55)
+	p.sidebarBorder = s.Border
+	p.surface = s.Card
+	p.surfaceCardHover = s.CardHover
+	p.surfaceInner = s.CardHover.Alpha(0.55)
+	p.controlBg = s.Card
+	p.controlHover = s.CardHover
+	p.surfaceSubtle = s.Card
+	p.surfaceHover = s.CardHover
+	p.surfaceSelected = s.CardHover
+	p.cardPlaceholder = s.BG2
+
+	p.border = s.Border
+	p.borderControl = s.Border.Mix(s.Accent, 0.35)
+	p.divider = s.Border
+
+	p.text = s.FG
+	p.textMuted = s.Muted
+	p.textFaint = s.Muted.Alpha(0.62)
+
+	p.accent = s.Accent
+	p.accentHover = s.Accent.Mix(s.FG, 0.18)
+	p.accentText = s.OnAccent
+	p.accentSoft = s.Accent.Alpha(0.16)
+	p.accentBorder = s.Accent.Alpha(0.48)
+	p.accentPillBg = s.Accent.Alpha(0.13)
+	p.accentPillBorder = s.Accent.Alpha(0.26)
+	p.accentBar = s.Accent
+	p.accentLightText = s.Accent.Mix(s.FG, 0.55)
+
+	p.gold = s.Accent2
+	p.goldSoft = s.Accent2.Alpha(0.14)
+	p.goldBorder = s.Accent2.Alpha(0.42)
+
+	p.chipSelectedBg = s.Accent.Alpha(0.16)
+	p.chipSelectedText = s.Accent.Mix(s.FG, 0.55)
+
+	p.dialogScrim = s.BG.Alpha(0.72)
+
+	if s.Light {
+		// Light skins paint opaque panels. A frosted pale pane over a pale
+		// wallpaper reads as flat grey, and the glass tone drifts toward the
+		// window's own dark backdrop on Windows.
+		p.surfaceMat = glass.Glass{Style: glass.Clear, Tint: s.Card.Alpha(1)}
+		p.surfaceHoverMat = glass.Glass{Style: glass.Clear, Tint: s.CardHover.Alpha(1)}
+		p.searchMat = glass.Glass{Style: glass.Clear, Tint: s.CardHover.Alpha(1)}
+		p.paneMat = glass.Glass{Style: glass.Clear, Tint: s.BG2.Alpha(1)}
+		p.dialogMat = glass.Glass{Style: glass.Clear, Tint: s.BG2.Alpha(1)}
+		p.controlMat = glass.Glass{Style: glass.Clear, Interactive: true, Tint: s.Card.Alpha(1)}
+	} else {
+		p.surfaceMat = glass.Glass{Style: glass.Clear, Tint: s.BG2.Alpha(0.58)}
+		p.surfaceHoverMat = glass.Glass{Style: glass.Clear, Tint: s.CardHover.Alpha(0.72)}
+		p.searchMat = glass.Glass{Style: glass.Clear, Tint: s.BG2.Alpha(0.64)}
+		p.paneMat = glass.Glass{Style: glass.Clear, Tint: s.BG2.Alpha(0.86)}
+		p.dialogMat = glass.Glass{Style: glass.Clear, Tint: s.BG.Alpha(0.92)}
+		p.controlMat = glass.Glass{Style: glass.Clear, Interactive: true}
+	}
+	p.primaryMat = glass.Glass{Tint: s.Accent.Alpha(0.94), Interactive: true}
+
+	if p.reduceTransparency {
+		p.sidebarBg = s.BG2
+		p.surface = s.BG2
+		p.surfaceCardHover = s.CardHover.Over(s.BG2)
+		p.surfaceInner = s.CardHover.Over(s.BG2)
+		p.controlBg = s.CardHover.Over(s.BG2)
+		p.controlHover = s.CardHover.Over(s.BG).Mix(s.FG, 0.06)
+		p.surfaceSubtle = s.Card.Over(s.BG2)
+		p.surfaceHover = s.CardHover.Over(s.BG2)
+		p.surfaceSelected = s.CardHover.Over(s.BG2).Mix(s.FG, 0.08)
+		p.cardPlaceholder = s.BG2
+	}
+}

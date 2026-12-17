@@ -1,0 +1,191 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>电视 — 原生桌面播放器</title>
+<meta name="description" content="电视是一个支持 macOS 和 Windows 的开源桌面播放器。导入自己的 TVBox 配置和 IPTV 列表，也能直接打开网盘分享、视频直链或本地文件。">
+<link rel="icon" href="assets/icon.svg">
+<link rel="stylesheet" href="assets/style.css">
+</head>
+<body>
+
+<header class="top">
+  <div class="wrap top-inner">
+    <a class="brand" href="#">
+      <img src="assets/icon.svg" alt="电视图标" width="32" height="32">
+      <span>电视</span>
+    </a>
+    <nav>
+      <a href="#features">功能</a>
+      <a href="#screens">界面</a>
+      <a href="#install">下载与安装</a>
+      <a href="https://github.com/arixbit/qiuqiu-desktop" target="_blank" rel="noopener">GitHub</a>
+    </nav>
+  </div>
+</header>
+
+<main>
+  <!-- Hero -->
+  <section class="hero">
+    <div class="wrap hero-inner">
+      <img class="hero-icon" src="assets/icon.svg" alt="电视图标" width="96" height="96">
+      <h1>电视</h1>
+      <p class="tagline">原生桌面播放器</p>
+      <p class="lede">导入自备的 TVBox 配置和 IPTV 列表，或者直接打开视频链接、网盘分享和本地文件。跨站搜索、弹幕、多音轨、字幕、续播、追剧都有。</p>
+      <div class="cta">
+        <a class="btn btn-primary" href="#install">免费下载（macOS / Windows）</a>
+        <a class="btn btn-ghost" href="https://github.com/arixbit/qiuqiu-desktop/releases/latest">GitHub Releases</a>
+        <a class="btn btn-ghost" href="https://github.com/arixbit/qiuqiu-desktop">查看源码</a>
+      </div>
+      <p class="meta">macOS 13+（Apple Silicon / Intel）· Windows 10/11（x64 / ARM64）· MIT 开源</p>
+      <figure class="hero-shot">
+        <img src="screenshots/1.webp" alt="电视首页，展示继续观看、追剧更新和热门榜单" width="1493" height="1077">
+      </figure>
+    </div>
+  </section>
+
+  <!-- Features -->
+  <section id="features" class="section">
+    <div class="wrap">
+      <h2>功能</h2>
+      <p class="section-intro">在原生桌面界面里搜索片源、播放本地视频、看直播和追剧。</p>
+      <div class="grid">
+        <article class="card">
+          <h3>多格式播放与桌面播控</h3>
+          <p>通过 <code>mygo-player</code>（<code>libmpv</code>，零 cgo）播放 MKV、MP4、MOV、WebM、FLV、TS、AVI 等常见容器，支持硬件解码、多音轨、字幕偏移/样式与在线匹配、置顶迷你小窗（<code>T</code>）、画面比例/旋转、单集循环、长按 2× 倍速、截图与定时关闭。</p>
+        </article>
+        <article class="card">
+          <h3>原生弹幕播放</h3>
+          <p>按 <code>D</code> 开关弹幕，内置可匿名访问的公共弹幕源，也可以手动搜剧选集。60fps 四向描边、进度条高能密度曲线、时间偏移、关键词和类型屏蔽。</p>
+        </article>
+        <article class="card">
+          <h3>聚合网盘与 AList</h3>
+          <p>原生支持配置内的 AList、网盘站与直接粘贴分享链接，支持夸克、UC、阿里云盘与百度网盘官方网页登录，直接拉取原画直链并自动清理临时转存。</p>
+        </article>
+        <article class="card">
+          <h3>本地视频续播与连播</h3>
+          <p>不导入任何片源也能直接双击、拖入或 <code>⌘O</code> / <code>Ctrl+O</code> 播放本地视频；自动加载同名字幕、匹配弹幕、进入首页「继续观看」续播，并按自然序号同目录自动连播。</p>
+        </article>
+        <article class="card">
+          <h3>豆瓣热播与跨站搜索</h3>
+          <p>首页提供实时热门、热门电影/剧集/综艺/动漫/短剧/纪录片、Top 250 与最近更新并支持下滑自动翻页，点海报高并发检索你的片库；按 <code>⌘K</code> / <code>Ctrl+K</code> 跨站搜索，快站优先、同名合并，失效站点自动过滤。</p>
+        </article>
+        <article class="card">
+          <h3>继续观看与追剧提醒</h3>
+          <p>首页顶部展示最近 6 部的海报、分集和进度，点击即可续播。加载片源后检查追剧更新，发现新集时可发送系统通知。每部剧可单独设置片头片尾跳过时长。</p>
+        </article>
+        <article class="card">
+          <h3>IPTV 直播、节目单与回看</h3>
+          <p>支持 M3U/M3U8、TXT 频道表和 TVBox 直播，可显示台标、收藏频道和恢复上次观看。可读取直播源提供的 XMLTV / DIYP 节目单，并在支持回看的频道播放往期节目。<code>libmpv</code> 后端支持 HLS、HTTP-FLV、RTSP 和 RTMP。</p>
+        </article>
+        <article class="card">
+          <h3>系统原生集成</h3>
+          <p>可双击打开已关联的常见视频文件，也可通过 <code>qiuqiu://</code> 链接打开应用播放或搜索。系统媒体控件显示正在播放的信息，支持媒体键暂停、切集与切频道，播放期间自动防熄屏。</p>
+        </article>
+        <article class="card">
+          <h3>应用内签名更新</h3>
+          <p>后台自动检查新版本，侧边栏一键查看更新说明并安装；更新包经 Ed25519 签名校验，历史记录、追剧与偏好设置完整保留。</p>
+        </article>
+      </div>
+    </div>
+  </section>
+
+  <!-- Screenshots -->
+  <section id="screens" class="section section-alt">
+    <div class="wrap">
+      <h2>界面</h2>
+      <p class="section-intro">截图涵盖点播、直播和本地播放，播放内容来自用户自备的片源或本地文件。</p>
+      <div class="shots">
+        <figure>
+          <img src="screenshots/2.webp" alt="直播页，左侧为分组，右侧为频道列表" width="1493" height="1077" loading="lazy">
+          <figcaption>按分组浏览直播频道</figcaption>
+        </figure>
+        <figure>
+          <img src="screenshots/11.webp" alt="播放历史，按日期排列观看记录" width="1493" height="1077" loading="lazy">
+          <figcaption>从播放历史续播</figcaption>
+        </figure>
+        <figure>
+          <img src="screenshots/12.webp" alt="追剧页，展示收藏剧集和更新状态" width="1493" height="1077" loading="lazy">
+          <figcaption>查看追剧更新</figcaption>
+        </figure>
+        <figure>
+          <img src="screenshots/8.webp" alt="播放页，画面叠加弹幕，右侧为选集和片头片尾跳过设置" width="1493" height="1077" loading="lazy">
+          <figcaption>弹幕播放与选集</figcaption>
+        </figure>
+        <figure>
+          <img src="screenshots/9.webp" alt="本地视频播放页，右侧展开同目录文件列表" width="1702" height="1102" loading="lazy">
+          <figcaption>在播放器里选择同目录视频</figcaption>
+        </figure>
+        <figure>
+          <img src="screenshots/10.webp" alt="鼠标悬停在进度条上方时显示画面缩略图" width="1702" height="1102" loading="lazy">
+          <figcaption>悬停进度条预览画面</figcaption>
+        </figure>
+      </div>
+    </div>
+  </section>
+
+  <!-- Install -->
+  <section id="install" class="section">
+    <div class="wrap">
+      <h2>下载与安装</h2>
+      <p class="section-intro">选择你的桌面平台下载最新版。安装包内置 <code>libmpv</code> 播放组件，下载页提供 <code>SHA256SUMS</code> 校验文件。</p>
+      <div class="install-grid">
+        <div class="platform-card">
+          <h3>macOS（13+ Apple Silicon / Intel）</h3>
+          <p class="platform-meta">按芯片分架构打包（M 系列选 <code>arm64</code>，Intel 选 <code>amd64</code>），体积更小，内置对应架构 <code>libmpv.dylib</code>。</p>
+          <p><a class="btn btn-primary btn-sm" href="https://github.com/arixbit/qiuqiu-desktop/releases/latest">下载 macOS DMG / ZIP</a></p>
+          <ol class="steps">
+            <li>
+              <h4>安装应用</h4>
+              <p>按芯片下载对应 <code>-arm64.dmg</code> / <code>-amd64.dmg</code> 将 <code>qiuqiu.app</code> 拖到“应用程序”，或解压对应 <code>-macos-arm64.zip</code> / <code>-macos-amd64.zip</code> 后移入“应用程序”。</p>
+            </li>
+            <li>
+              <h4>首次打开</h4>
+              <p>本版使用本地签名，尚无 Apple Developer ID 签名及公证。如被 Gatekeeper 拦截，确认下载来源后可在“系统设置 → 隐私与安全性”选择“仍要打开”，或在终端执行：</p>
+              <pre><code>xattr -d com.apple.quarantine /Applications/qiuqiu.app</code></pre>
+            </li>
+          </ol>
+        </div>
+        <div class="platform-card">
+          <h3>Windows（10 / 11 x64 / ARM64）</h3>
+          <p class="platform-meta">按架构提供 x64 与 ARM64 原生安装器，均内置对应架构 <code>mpv-2.dll</code>，安装到当前用户目录无需管理员权限。</p>
+          <p><a class="btn btn-primary btn-sm" href="https://github.com/arixbit/qiuqiu-desktop/releases/latest">下载 Windows 安装包</a></p>
+          <ol class="steps">
+            <li>
+              <h4>运行安装器</h4>
+              <p>在 GitHub Releases 下载对应架构 <code>qiuqiu-setup-*-amd64.exe</code> 或 <code>qiuqiu-setup-*-arm64.exe</code>，双击按提示完成安装，自动注册视频文件关联与 <code>qiuqiu://</code> 协议。</p>
+            </li>
+            <li>
+              <h4>首次打开</h4>
+              <p>安装包未做 Authenticode 签名，首次运行时 Windows SmartScreen 可能提示未知发布者，确认来自官方 Releases 后选择“仍要运行”即可。</p>
+            </li>
+          </ol>
+        </div>
+      </div>
+      <p class="start">打开电视后，可点「打开本地视频」选择文件，也可以双击已关联的视频文件或把视频拖进窗口。打开视频直链或网盘分享时，可用左侧「打开链接」。本地视频和视频链接都无需配置片源。想从自备片源搜索影片时，可在「片源管理」导入配置地址，再搜索片名和选集播放。</p>
+    </div>
+  </section>
+
+  <!-- Notes -->
+  <section class="section section-alt">
+    <div class="wrap narrow">
+      <h2>说明</h2>
+      <ul class="notes">
+        <li><strong>电视不内置片源或默认配置。</strong>片源和直播列表由使用者自己提供，电视只是播放器，不提供、不收录、不分发任何影视内容。</li>
+        <li>开源协议为 <a href="https://github.com/arixbit/qiuqiu-desktop/blob/main/LICENSE">MIT</a>。</li>
+        <li>基于 <a href="https://github.com/egoist/mygo">MyGo</a> 与 <a href="https://github.com/arixbit/mygo-player">mygo-player</a>（<code>libmpv</code> LGPL-2.1+）构建，界面与播放均为原生桌面体验。遇到问题或有建议，欢迎到 <a href="https://github.com/arixbit/qiuqiu-desktop/issues">GitHub Issues</a> 反馈。</li>
+      </ul>
+    </div>
+  </section>
+</main>
+
+<footer>
+  <div class="wrap foot-inner">
+    <p>电视 · MIT 开源 · <a href="https://github.com/arixbit/qiuqiu-desktop">GitHub</a> · <a href="https://github.com/arixbit/qiuqiu-desktop/releases/latest">下载最新版</a></p>
+    <p class="foot-small">Copyright (c) 2026 arixbit · MIT License</p>
+  </div>
+</footer>
+
+</body>
+</html>
