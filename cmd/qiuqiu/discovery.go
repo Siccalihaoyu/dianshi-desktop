@@ -396,7 +396,7 @@ func (a *app) homeView(c *ui.Context) {
 			}
 		})
 	}
-	ui.Scroll(c).Key("home-scroll").Label("首页内容").Fill().Gap(14).ScrollbarStyle(appScrollbar).Children(func() {
+	ui.Scroll(c).Key("home-scroll").Label("首页内容").Fill().Gap(14).ScrollbarStyle(scrollbarStyle(p)).Children(func() {
 		ui.Column(c).FillWidth().Padding(0, scrollGutter, 2, 0).Gap(3).Children(func() {
 			ui.Text(c, "首页").FontSize(26).Bold().SingleLine()
 			subtitle := "从豆瓣热榜挑一部，或在片库里直接搜索"
@@ -585,7 +585,7 @@ func (a *app) discoveryView(c *ui.Context) {
 		if card.Clicked() {
 			a.openTitleWithScore(subject.Title, subject.Cover, nil, subject.Rating)
 		}
-	}).Gap(14).Padding(0, scrollGutter, 0, 0).ScrollbarStyle(appScrollbar).Grow(1).FillWidth().TrackScroll(&list.scroll)
+	}).Gap(14).Padding(0, scrollGutter, 0, 0).ScrollbarStyle(scrollbarStyle(p)).Grow(1).FillWidth().TrackScroll(&list.scroll)
 	grid.HandleInput(func(event ui.InputEvent) bool {
 		if a.discovery.tab != tab || !scrollPastHomeListEnd(event, &list.scroll) || !list.canAutoLoadMore() {
 			return false

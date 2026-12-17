@@ -127,7 +127,7 @@ func (a *app) musicArtistView(c *ui.Context, p appPalette) {
 			ui.Box(c).Grow(1).Height(1)
 		})
 
-		ui.Scroll(c.Key("artist-scroll")).Fill().Gap(18).ScrollbarStyle(appScrollbar).Children(func() {
+		ui.Scroll(c.Key("artist-scroll")).Fill().Gap(18).ScrollbarStyle(scrollbarStyle(p)).Children(func() {
 			ui.Row(c).FillWidth().Gap(18).AlignItems(ui.Center).Children(func() {
 				face := ui.Box(c).Size(112, 112).Radius(56).Clip().Background(p.surfaceSubtle).Shrink(0)
 				face.Children(func() {

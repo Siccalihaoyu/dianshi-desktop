@@ -1132,7 +1132,7 @@ func (a *app) linkDialog(c *ui.Context) {
 		if mpvBackendSupported() || a.openMPV != nil {
 			hint = "粘贴视频直链（mp4 / m3u8 / rtsp / rtmp）或夸克、UC、阿里云盘、百度网盘分享链接"
 		}
-		ui.Scroll(c).FillWidth().MaxHeight(max(float32(120), winH-176)).Gap(12).ScrollbarStyle(appScrollbar).Children(func() {
+		ui.Scroll(c).FillWidth().MaxHeight(max(float32(120), winH-176)).Gap(12).ScrollbarStyle(scrollbarStyle(p)).Children(func() {
 			ui.Text(c, hint).TextColor(p.textMuted)
 			if ui.TextInput(c, &a.rawURL).Label("地址").Placeholder("https://example.com/video.mp4 或网盘分享链接").FillWidth().AutoFocus().Submitted() {
 				a.play()

@@ -834,7 +834,7 @@ func (a *app) historyView(c *ui.Context) {
 			if r.entry < len(h.entries) {
 				a.historyRow(c, r.entry, h.entries[r.entry])
 			}
-		}).Grow(1).FillWidth().MinHeight(0).Padding(0, scrollGutter, 0, 0).Gap(8).ScrollbarStyle(appScrollbar)
+		}).Grow(1).FillWidth().MinHeight(0).Padding(0, scrollGutter, 0, 0).Gap(8).ScrollbarStyle(scrollbarStyle(p))
 	})
 }
 

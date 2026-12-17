@@ -835,7 +835,7 @@ func (a *app) siteView(c *ui.Context) {
 				video := b.results.Videos[i]
 				a.openTitle(videoTitle(video), video.Pic, []library.Item{{Entry: b.site, Video: video}})
 			}
-		}).Gap(14).Padding(0, scrollGutter, 0, 0).ScrollbarStyle(appScrollbar).Grow(1).FillWidth()
+		}).Gap(14).Padding(0, scrollGutter, 0, 0).ScrollbarStyle(scrollbarStyle(p)).Grow(1).FillWidth()
 		// Arrows move the choice without opening it; a click or Enter opens it.
 		if grid.Submitted() && b.selected >= 0 && b.selected < len(b.results.Videos) {
 			video := b.results.Videos[b.selected]
@@ -981,7 +981,7 @@ func (a *app) importDialog(c *ui.Context) {
 			hint = "保存地址后，可在「片源管理」中手动启用。"
 		}
 		ui.Text(c, title).FontSize(dialogTitleFontSize).Bold()
-		ui.Scroll(c).FillWidth().MaxHeight(max(float32(120), winH-176)).Gap(12).ScrollbarStyle(appScrollbar).Children(func() {
+		ui.Scroll(c).FillWidth().MaxHeight(max(float32(120), winH-176)).Gap(12).ScrollbarStyle(scrollbarStyle(p)).Children(func() {
 			ui.Text(c, hint).TextColor(p.textMuted)
 			if ui.TextInput(c, &b.importURL).Label("配置地址").Placeholder("https://example.com/config.json").FillWidth().AutoFocus().Submitted() {
 				if !a.running(jobConfig) {

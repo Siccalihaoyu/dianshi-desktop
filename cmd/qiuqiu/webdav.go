@@ -597,7 +597,7 @@ func (a *app) webDAVEntriesView(c *ui.Context, entries []webdav.Entry) {
 				a.playWebDAV(d.active, entry)
 			}
 		}
-	}).Grow(1).FillWidth().MinHeight(0).ScrollbarStyle(appScrollbar)
+	}).Grow(1).FillWidth().MinHeight(0).ScrollbarStyle(scrollbarStyle(p))
 }
 
 func (a *app) webDAVSourceRow(c *ui.Context, srv savedWebDAV) {

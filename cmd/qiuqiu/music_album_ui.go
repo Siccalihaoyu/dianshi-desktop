@@ -79,7 +79,7 @@ func (a *app) musicAlbumView(c *ui.Context, p appPalette) {
 			ui.Box(c).Grow(1).Height(1)
 		})
 
-		ui.Scroll(c.Key("album-scroll")).Fill().Gap(18).ScrollbarStyle(appScrollbar).Children(func() {
+		ui.Scroll(c.Key("album-scroll")).Fill().Gap(18).ScrollbarStyle(scrollbarStyle(p)).Children(func() {
 			ui.Row(c).FillWidth().Gap(22).AlignItems(ui.End).Children(func() {
 				art := ui.Box(c.Key("album-art")).Size(160, 160).Radius(14).Clip().
 					Background(p.surfaceSubtle).Shrink(0).Shadow(0, 12, 30, 0, ui.RGBA(0, 0, 0, 0.45))

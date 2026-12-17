@@ -68,7 +68,7 @@ func (a *app) musicHomeView(c *ui.Context, p appPalette) {
 			})
 		}
 		if searchQuery != "" {
-			ui.Scroll(c.Key("music-search-scroll")).Fill().Gap(10).ScrollbarStyle(appScrollbar).Children(func() {
+			ui.Scroll(c.Key("music-search-scroll")).Fill().Gap(10).ScrollbarStyle(scrollbarStyle(p)).Children(func() {
 				ui.Row(c).FillWidth().AlignItems(ui.Center).Gap(10).Children(func() {
 					ui.Text(c, "搜索 \u201c"+searchQuery+"\u201d").FontSize(15.5).Bold().SingleLine().Grow(1).MinWidth(0)
 					if ui.Text(c, "返回推荐").FontSize(12).TextColor(p.accentLightText).SingleLine().Clicked() {
@@ -88,7 +88,7 @@ func (a *app) musicHomeView(c *ui.Context, p appPalette) {
 			})
 			return
 		}
-		ui.Scroll(c.Key("music-home-scroll")).Fill().Gap(18).ScrollbarStyle(appScrollbar).Children(func() {
+		ui.Scroll(c.Key("music-home-scroll")).Fill().Gap(18).ScrollbarStyle(scrollbarStyle(p)).Children(func() {
 			if loading && len(rec) == 0 && len(charts) == 0 {
 				ui.Text(c, "正在加载歌单…").FontSize(12.5).TextColor(p.textMuted).SingleLine()
 			}
@@ -191,7 +191,7 @@ func (a *app) musicPlaylistView(c *ui.Context, p appPalette) {
 				ui.Text(c, note).FontSize(12.5).TextColor(p.text).SingleLine()
 			})
 		}
-		ui.Scroll(c.Key("music-tracks-scroll")).Fill().Gap(4).ScrollbarStyle(appScrollbar).Children(func() {
+		ui.Scroll(c.Key("music-tracks-scroll")).Fill().Gap(4).ScrollbarStyle(scrollbarStyle(p)).Children(func() {
 			if len(cover) > 0 || title != "" {
 				ui.Row(c).FillWidth().Gap(14).AlignItems(ui.Center).Padding(2, 2, 12, 2).Children(func() {
 					art := ui.Box(c).Size(92, 92).Radius(10).Clip().Background(p.surfaceSubtle).Shrink(0)

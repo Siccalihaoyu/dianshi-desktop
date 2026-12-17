@@ -244,12 +244,16 @@ func setActiveSkin(id string) {
 // accents, glass tints, corner radius and the wallpaper behind every page.
 func applySkin(p *appPalette, s *skinSpec) {
 	if s == nil || s.ID == "" {
-		// 暗金 is the palette paletteFor already built, untouched.
+		// 暗金 is the palette paletteFor already built, untouched except the
+		// contrast guard so the base theme is held to the same floors.
+		guardSkinContrast(p, false)
 		return
 	}
 	p.skinID = s.ID
 	p.radius = s.Radius
-	p.backdrop = s.Wall
+	// Copy the stops: the contrast guard below darkens or lightens them, and the
+	// skin catalogue in appSkins must stay exactly as authored.
+	p.backdrop = ui.LinearGradient{Angle: s.Wall.Angle, Stops: append([]ui.GradientStop(nil), s.Wall.Stops...)}
 	p.paneBg = s.BG2
 
 	p.sidebarBg = s.BG2.Alpha(0.55)
@@ -291,6 +295,10 @@ func applySkin(p *appPalette, s *skinSpec) {
 
 	p.dialogScrim = s.BG.Alpha(0.72)
 
+	// Every token above starts from the skin's authored colours; this pass
+	// keeps each text token readable on the surfaces it can land on.
+	guardSkinContrast(p, s.Light)
+
 	if s.Light {
 		// Light skins paint opaque panels. A frosted pale pane over a pale
 		// wallpaper reads as flat grey, and the glass tone drifts toward the
@@ -309,7 +317,7 @@ func applySkin(p *appPalette, s *skinSpec) {
 		p.dialogMat = glass.Glass{Style: glass.Clear, Tint: s.BG.Alpha(0.92)}
 		p.controlMat = glass.Glass{Style: glass.Clear, Interactive: true}
 	}
-	p.primaryMat = glass.Glass{Tint: s.Accent.Alpha(0.94), Interactive: true}
+	p.primaryMat = glass.Glass{Tint: p.accent.Alpha(0.94), Interactive: true}
 
 	if p.reduceTransparency {
 		p.sidebarBg = s.BG2

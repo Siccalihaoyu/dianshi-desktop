@@ -224,7 +224,7 @@ func (a *app) clearMusicNowPlaying() {
 
 // musicPlayerScreen replaces the video player for a track.
 func (a *app) musicPlayerScreen(c *ui.Context) {
-	p := paletteFor(c)
+	p := stagePalette()
 	m := &a.music
 	m.mu.Lock()
 	name := m.playingName
@@ -430,7 +430,7 @@ func (a *app) musicPlayerScreen(c *ui.Context) {
 								Justify(ui.Center).Cursor(ui.CursorPointer).Label("跳到这句 " + line.Text)
 							row.Children(func() {
 								t := ui.Text(c, line.Text).FontSize(size).TextColor(color).
-								TextAlign(ui.Center).Grow(1).MinWidth(0)
+									TextAlign(ui.Center).Grow(1).MinWidth(0)
 								if dist == 0 {
 									t.Bold()
 								}
@@ -593,9 +593,9 @@ func (a *app) musicPlayerScreen(c *ui.Context) {
 				})
 			})
 		})
-			if a.musicQueueOpen() {
-				a.musicQueuePanel(c, p, cover)
-			}
+		if a.musicQueueOpen() {
+			a.musicQueuePanel(c, p, cover)
+		}
 	})
 }
 
@@ -609,8 +609,3 @@ func (a *app) stopMusicPlayback() {
 		a.window.Invalidate()
 	}
 }
-
-
-
-
-

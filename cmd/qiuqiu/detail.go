@@ -1101,7 +1101,7 @@ func (a *app) detailView(c *ui.Context) {
 				})
 			})
 		}
-		ui.Scroll(c.Key("detail-scroll")).Fill().Padding(62, 24, 24, 24).Gap(18).ScrollbarStyle(appScrollbar).Children(func() {
+		ui.Scroll(c.Key("detail-scroll")).Fill().Padding(62, 24, 24, 24).Gap(18).ScrollbarStyle(scrollbarStyle(p)).Children(func() {
 			a.detailHero(c, t, posterSrc)
 			if a.title != t {
 				return
@@ -1486,7 +1486,7 @@ func (a *app) detailSourceStrip(c *ui.Context, candidates []library.Item) {
 		})
 		if len(candidates) > 0 {
 			ui.ScrollHorizontal(c.Key("detail-source-chips")).Label("片源列表").FillWidth().
-				Padding(0, 0, 12, 0).Gap(8).AlignItems(ui.Center).ScrollbarStyle(appScrollbar).Children(func() {
+				Padding(0, 0, 12, 0).Gap(8).AlignItems(ui.Center).ScrollbarStyle(scrollbarStyle(p)).Children(func() {
 				for _, item := range candidates {
 					if a.title != t {
 						return

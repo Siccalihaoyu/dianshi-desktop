@@ -1308,7 +1308,7 @@ func (a *app) smbWorksView(c *ui.Context) {
 		if card.Clicked() {
 			open(work)
 		}
-	}).Gap(14).Padding(0, scrollGutter, 0, 0).ScrollbarStyle(appScrollbar).Grow(1).FillWidth()
+	}).Gap(14).Padding(0, scrollGutter, 0, 0).ScrollbarStyle(scrollbarStyle(paletteFor(c))).Grow(1).FillWidth()
 	if grid.Submitted() && m.selected >= 0 && m.selected < len(works) {
 		work := works[m.selected]
 		m.selected = -1
@@ -1342,7 +1342,7 @@ func (a *app) smbEpisodeView(c *ui.Context, key string) {
 func (a *app) smbEpisodeList(c *ui.Context, srv savedSMB, work smb.Work) {
 	p := paletteFor(c)
 	ui.Text(c, fmt.Sprintf("%d 集", len(work.Episodes))).FontSize(12.5).TextColor(p.textMuted)
-	ui.Scroll(c).Key("smb-episodes").Grow(1).FillWidth().MinHeight(0).Gap(8).Padding(0, scrollGutter, 0, 0).ScrollbarStyle(appScrollbar).Children(func() {
+	ui.Scroll(c).Key("smb-episodes").Grow(1).FillWidth().MinHeight(0).Gap(8).Padding(0, scrollGutter, 0, 0).ScrollbarStyle(scrollbarStyle(paletteFor(c))).Children(func() {
 		for _, ep := range work.Episodes {
 			label := ep.Label
 			if ep.Name != "" {
@@ -1382,7 +1382,7 @@ func (a *app) smbFolderView(c *ui.Context) {
 		emptyState(c, "这个文件夹是空的", "里面没有子文件夹或可播放的视频。")
 		return
 	}
-	ui.Scroll(c).Key("smb-folders").Grow(1).FillWidth().MinHeight(0).Gap(8).Padding(0, scrollGutter, 0, 0).ScrollbarStyle(appScrollbar).Children(func() {
+	ui.Scroll(c).Key("smb-folders").Grow(1).FillWidth().MinHeight(0).Gap(8).Padding(0, scrollGutter, 0, 0).ScrollbarStyle(scrollbarStyle(paletteFor(c))).Children(func() {
 		for _, entry := range a.smb.entries {
 			item := entry
 			label := item.Name

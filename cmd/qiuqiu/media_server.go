@@ -732,7 +732,7 @@ func mediaItemRemark(it mediaserver.Item) string {
 
 func (a *app) sourcesMediaTab(c *ui.Context) {
 	p := paletteFor(c)
-	ui.Scroll(c).Key("sources-scroll-media").Grow(1).FillWidth().MinHeight(0).Padding(0, scrollGutter, 0, 0).Gap(12).ScrollbarStyle(appScrollbar).Children(func() {
+	ui.Scroll(c).Key("sources-scroll-media").Grow(1).FillWidth().MinHeight(0).Padding(0, scrollGutter, 0, 0).Gap(12).ScrollbarStyle(scrollbarStyle(p)).Children(func() {
 		card := ui.Column(c).FillWidth().Padding(16, 18).Gap(12)
 		applySurface(card, p, 13).Children(func() {
 			ui.Text(c, "我的服务器").FontSize(15.5).Bold()
@@ -840,7 +840,7 @@ func (a *app) mediaServerDialog(c *ui.Context) {
 				formHeight -= 24
 			}
 			ui.Scroll(c.Key("smb-add-fields")).FillWidth().MaxHeight(max(float32(120), formHeight)).
-				Gap(8).ScrollbarStyle(appScrollbar).Children(func() {
+				Gap(8).ScrollbarStyle(scrollbarStyle(p)).Children(func() {
 				ui.Row(c).FillWidth().Gap(12).Children(func() {
 					field("SMB 地址", func() ui.Element {
 						return ui.TextInput(c, &m.addURL).Placeholder("IP 或主机名").AutoFocus()
@@ -1011,7 +1011,7 @@ func (a *app) mediaLibraryView(c *ui.Context) {
 			if card.Clicked() {
 				a.openMediaItem(item)
 			}
-		}).Gap(14).Padding(0, scrollGutter, 0, 0).ScrollbarStyle(appScrollbar).Grow(1).FillWidth().TrackScroll(&m.scroll)
+		}).Gap(14).Padding(0, scrollGutter, 0, 0).ScrollbarStyle(scrollbarStyle(p)).Grow(1).FillWidth().TrackScroll(&m.scroll)
 		if grid.Submitted() && m.selected >= 0 && m.selected < len(items) {
 			item := items[m.selected]
 			m.selected = -1

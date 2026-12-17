@@ -479,7 +479,7 @@ func (a *app) favoritesView(c *ui.Context) {
 				a.followingRefreshButton(c)
 			}
 		})
-		ui.Scroll(c).Grow(1).FillWidth().MinHeight(0).Padding(0, scrollGutter, 0, 0).Gap(12).ScrollbarStyle(appScrollbar).Children(func() {
+		ui.Scroll(c).Grow(1).FillWidth().MinHeight(0).Padding(0, scrollGutter, 0, 0).Gap(12).ScrollbarStyle(scrollbarStyle(p)).Children(func() {
 			entries := a.favorites.entries
 			if twoCols {
 				for i := 0; i < len(entries); i += 2 {

@@ -105,9 +105,9 @@ func skeletonShadesFor(pal appPalette, factor float32) skeletonShades {
 	}
 	return skeletonShades{
 		cardBg:      pal.cardPlaceholder,
-		cardGlow:    ui.RGBA(255, 255, 255, 0.032*factor),
-		block:       ui.RGBA(255, 255, 255, 0.068*factor),
-		blockStrong: ui.RGBA(255, 255, 255, 0.115*factor),
+		cardGlow:    pal.text.Alpha(0.032 * factor),
+		block:       pal.text.Alpha(0.068 * factor),
+		blockStrong: pal.text.Alpha(0.115 * factor),
 		border:      pal.border,
 	}
 }

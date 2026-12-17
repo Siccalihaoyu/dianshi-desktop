@@ -52,7 +52,7 @@ func (a *app) localPosterSettingsDialog(c *ui.Context) {
 		applyDialogPanelPose(c, panel)
 		ui.Text(c, "封面设置").FontSize(dialogTitleFontSize).Bold()
 		submit := false
-		ui.Scroll(c).FillWidth().MaxHeight(max(120, winH-156)).Gap(10).ScrollbarStyle(appScrollbar).Children(func() {
+		ui.Scroll(c).FillWidth().MaxHeight(max(120, winH-156)).Gap(10).ScrollbarStyle(scrollbarStyle(p)).Children(func() {
 			if ui.Switch(c, &s.autoMatch).Label("自动匹配本地视频封面").Changed() {
 				a.ensurePreferences()
 				previous := a.preferences.DisableAutoLocalPoster

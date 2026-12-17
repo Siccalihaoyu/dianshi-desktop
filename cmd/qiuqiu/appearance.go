@@ -45,7 +45,7 @@ func (a *app) appearanceView(c *ui.Context) {
 			ui.Text(c, "外观中心的皮肤都在这里：布局与操作一行不动，只换配色、圆角与背景。").
 				FontSize(12.5).TextColor(p.textMuted).SingleLine()
 		})
-		ui.Scroll(c.Key("appearance-scroll")).Fill().Gap(14).ScrollbarStyle(appScrollbar).Children(func() {
+		ui.Scroll(c.Key("appearance-scroll")).Fill().Gap(14).ScrollbarStyle(scrollbarStyle(p)).Children(func() {
 			for start := 0; start < len(appSkins); start += cols {
 				end := start + cols
 				if end > len(appSkins) {
@@ -61,13 +61,23 @@ func (a *app) appearanceView(c *ui.Context) {
 	})
 }
 
+// paletteForSkin builds the palette one skin produces, contrast guard included,
+// so a preview shows exactly the colours the app will use when that skin is worn.
+func paletteForSkin(s *skinSpec) appPalette {
+	old := activeSkin
+	activeSkin = s
+	defer func() { activeSkin = old }()
+	return paletteForPrefs(ui.Preferences{})
+}
+
 // appearanceTile is one skin card: a live preview strip, the name, and the mood.
 func (a *app) appearanceTile(c *ui.Context, p appPalette, s *skinSpec) {
 	selected := a.skin == s.ID
-	tile := ui.Column(c.Key("skin-tile-"+s.ID)).Width(176).Shrink(0).Gap(9).Padding(9).Radius(14).
+	sp := paletteForSkin(s)
+	tile := ui.Column(c.Key("skin-tile-" + s.ID)).Width(176).Shrink(0).Gap(9).Padding(9).Radius(14).
 		Cursor(ui.CursorPointer).Label("应用外观 " + s.Name).Tooltip(s.Tag)
 
-	bg := ui.RGBA(255, 255, 255, 0.03)
+	bg := p.surface
 	border := p.border
 	if selected {
 		bg = p.surfaceSelected
@@ -82,17 +92,17 @@ func (a *app) appearanceTile(c *ui.Context, p appPalette, s *skinSpec) {
 
 	tile.Children(func() {
 		preview := ui.Box(c).FillWidth().Height(94).Radius(10).Clip().
-			LinearGradient(s.Wall).PassThrough()
+			LinearGradient(sp.backdrop).PassThrough()
 		preview.Children(func() {
 			// Two accent dots and a sample card, so the palette reads at a glance.
-			ui.Box(c).Absolute().Left(12).Top(12).Size(9, 9).Radius(9).Background(s.Accent).PassThrough()
-			ui.Box(c).Absolute().Left(27).Top(12).Size(9, 9).Radius(9).Background(s.Accent2).PassThrough()
+			ui.Box(c).Absolute().Left(12).Top(12).Size(9, 9).Radius(9).Background(sp.accent).PassThrough()
+			ui.Box(c).Absolute().Left(27).Top(12).Size(9, 9).Radius(9).Background(sp.gold).PassThrough()
 			ui.Box(c).Absolute().Left(12).Bottom(12).Width(60).Height(28).
-				Radius(minF(s.Radius*0.5, 9)).Background(s.Card).Border(1, s.Border).PassThrough()
+				Radius(minF(s.Radius*0.5, 9)).Background(sp.surface).Border(1, sp.border).PassThrough()
 			ui.Box(c).Absolute().Left(82).Bottom(20).Width(46).Height(9).
-				Radius(4).Background(s.FG.Alpha(0.55)).PassThrough()
+				Radius(4).Background(sp.text.Alpha(0.55)).PassThrough()
 			ui.Box(c).Absolute().Left(82).Bottom(33).Width(30).Height(7).
-				Radius(4).Background(s.Muted.Alpha(0.55)).PassThrough()
+				Radius(4).Background(sp.textMuted.Alpha(0.55)).PassThrough()
 		})
 		ui.Text(c, s.Name).FontSize(12.5).Bold().TextColor(p.text).SingleLine().Width(158)
 		ui.Row(c).FillWidth().Gap(6).AlignItems(ui.Center).Children(func() {

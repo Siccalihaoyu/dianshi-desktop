@@ -1288,7 +1288,7 @@ func (a *app) liveView(c *ui.Context) {
 		hasSidebar := len(groups) > 0 || hasFavs
 		ui.Row(c).Grow(1).FillWidth().MinHeight(0).Gap(16).Children(func() {
 			if hasSidebar {
-				ui.Scroll(c).Width(180).FillHeight().Padding(0, 10, 0, 0).Gap(2).ScrollbarStyle(appScrollbar).Children(func() {
+				ui.Scroll(c).Width(180).FillHeight().Padding(0, 10, 0, 0).Gap(2).ScrollbarStyle(scrollbarStyle(p)).Children(func() {
 					ui.Text(c, "分组").FontSize(10.5).TextColor(p.textFaint).SingleLine().Padding(0, 4, 6, 4)
 					if liveGroupRow(c, "grp-all", allLabel, allLabel, allCount, live.group == "", nil, ui.Transparent).Clicked() {
 						if live.group != "" {
@@ -1376,7 +1376,7 @@ func (a *app) liveView(c *ui.Context) {
 						a.liveChannelCard(c, idx, idx == resumeChannel)
 					}
 				})
-			}).Grow(1).MinWidth(0).FillHeight().Padding(0, scrollGutter, 0, 0).Gap(10).ScrollbarStyle(appScrollbar)
+			}).Grow(1).MinWidth(0).FillHeight().Padding(0, scrollGutter, 0, 0).Gap(10).ScrollbarStyle(scrollbarStyle(p))
 			_ = list
 		})
 	})
@@ -1408,7 +1408,7 @@ func (a *app) liveDialog(c *ui.Context) {
 			hint = "保存频道表地址后，可在「片源管理」中手动启用。"
 		}
 		ui.Text(c, title).FontSize(dialogTitleFontSize).Bold()
-		ui.Scroll(c).FillWidth().MaxHeight(max(float32(120), winH-176)).Gap(12).ScrollbarStyle(appScrollbar).Children(func() {
+		ui.Scroll(c).FillWidth().MaxHeight(max(float32(120), winH-176)).Gap(12).ScrollbarStyle(scrollbarStyle(p)).Children(func() {
 			ui.Text(c, hint).TextColor(p.textMuted)
 			if ui.TextInput(c, &live.input).Label("直播地址").Placeholder("https://example.com/channels.m3u").FillWidth().AutoFocus().Submitted() {
 				if !a.running(jobLive) {

@@ -1045,7 +1045,7 @@ func (a *app) titleGrid(c *ui.Context, s *libraryScan) {
 		if card.Clicked() {
 			open(i)
 		}
-	}).Gap(14).Padding(0, scrollGutter, 0, 0).ScrollbarStyle(appScrollbar).Grow(1).FillWidth()
+	}).Gap(14).Padding(0, scrollGutter, 0, 0).ScrollbarStyle(scrollbarStyle(paletteFor(c))).Grow(1).FillWidth()
 	if s == &a.library.feed {
 		grid.TrackScroll(&s.scroll).HandleInput(func(event ui.InputEvent) bool {
 			if a.discovery.tab != "sites" || !scrollPastHomeListEnd(event, &s.scroll) || !s.canAutoLoadMoreFeed() {

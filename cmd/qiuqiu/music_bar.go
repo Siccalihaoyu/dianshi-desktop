@@ -9,7 +9,8 @@ import (
 // musicMiniBar is the strip that lives on the window's bottom edge while a song
 // is sounding. It carries the entire transport — seek, order, volume, queue —
 // so playback can be driven from anywhere in the browser, not only from the
-// lyrics page.
+// lyrics page. Every colour comes from the palette so the strip reads on light
+// and dark skins alike.
 func (a *app) musicMiniBar(c *ui.Context) {
 	p := paletteFor(c)
 	m := &a.music
@@ -30,14 +31,14 @@ func (a *app) musicMiniBar(c *ui.Context) {
 	}
 
 	bar := ui.Row(c.Key("music-bar")).Fill().Padding(7, 12).Gap(9).Radius(16).AlignItems(ui.Center).
-		Background(ui.RGBA(255, 255, 255, 0.12)).
-		Border(1, ui.RGBA(255, 255, 255, 0.16)).TextColor(p.text).PassThrough()
-	bar.Shadow(0, 12, 30, 0, ui.RGBA(0, 0, 0, 0.38))
+		Background(p.surface).
+		Border(1, p.borderControl).TextColor(p.text).PassThrough()
+	bar.Shadow(0, 12, 30, 0, ui.RGBA(0, 0, 0, 0.30))
 	bar.Opacity(alpha)
 	bar.Children(func() {
 		bar.Children(func() {
 			art := ui.Box(c.Key("music-bar-art")).Size(46, 46).Radius(11).Clip().
-				Background(ui.RGBA(255, 255, 255, 0.06)).Cursor(ui.CursorPointer).Label("打开正在播放")
+				Background(p.cardPlaceholder).Cursor(ui.CursorPointer).Label("打开正在播放")
 			art.Children(func() {
 				applyPosterImage(c, art, a.poster(c, cover))
 			})
@@ -48,13 +49,13 @@ func (a *app) musicMiniBar(c *ui.Context) {
 			ui.Column(c).Width(122).Shrink(0).Gap(1).Cursor(ui.CursorPointer).Label("打开正在播放").
 				Children(func() {
 					title := ui.Text(c, truncateMusicLabel(name, 11)).FontSize(12.5).
-						TextColor(ui.RGBA(255, 255, 255, 0.96)).SingleLine()
+						TextColor(p.text).SingleLine()
 					if title.Clicked() {
 						a.restoreMusic()
 					}
 					if artist != "" {
 						who := ui.Text(c, truncateMusicLabel(artist, 12)).FontSize(10.5).
-							TextColor(ui.RGBA(255, 255, 255, 0.55)).SingleLine()
+							TextColor(p.textMuted).SingleLine()
 						if who.Clicked() {
 							a.restoreMusic()
 						}
@@ -62,7 +63,7 @@ func (a *app) musicMiniBar(c *ui.Context) {
 				})
 
 			ui.Text(c, musicDurationLabel(int(pos/time.Second))).FontSize(10.5).
-				FontFeatures("tnum").TextColor(ui.RGBA(255, 255, 255, 0.55)).Width(38).Shrink(0).SingleLine()
+				FontFeatures("tnum").TextColor(p.textMuted).Width(38).Shrink(0).SingleLine()
 
 			seek := pos.Seconds()
 			total := dur.Seconds()
@@ -80,12 +81,12 @@ func (a *app) musicMiniBar(c *ui.Context) {
 					frac = 1
 				}
 				trackY := r.Y + r.H/2 - 2
-				pt.Fill(ui.Rect{X: r.X, Y: trackY, W: r.W, H: 4}, ui.RGBA(255, 255, 255, 0.16), 2)
+				pt.Fill(ui.Rect{X: r.X, Y: trackY, W: r.W, H: 4}, p.surfaceSelected, 2)
 				pt.Fill(ui.Rect{X: r.X, Y: trackY, W: r.W * frac, H: 4}, p.accent, 2)
 				if slider.Hovered() {
 					knobX := r.X + r.W*frac
 					pt.Fill(ui.Rect{X: knobX - 5, Y: r.Y + r.H/2 - 5, W: 10, H: 10},
-						ui.RGBA(255, 255, 255, 0.95), 5)
+						p.text, 5)
 				}
 			})
 			if slider.Changed() && a.player != nil {
@@ -94,9 +95,9 @@ func (a *app) musicMiniBar(c *ui.Context) {
 			}
 
 			ui.Text(c, musicDurationLabel(int(dur/time.Second))).FontSize(10.5).
-				FontFeatures("tnum").TextColor(ui.RGBA(255, 255, 255, 0.55)).Width(38).Shrink(0).SingleLine()
+				FontFeatures("tnum").TextColor(p.textMuted).Width(38).Shrink(0).SingleLine()
 
-			a.musicBarIconButton(c, "music-bar-prev", iconPrev, false, "上一首", func() {
+			a.musicBarIconButton(c, p, "music-bar-prev", iconPrev, false, "上一首", func() {
 				if t, ok := a.musicQueueStep(-1); ok {
 					a.playMusicTrack(t, nil)
 				}
@@ -109,7 +110,7 @@ func (a *app) musicMiniBar(c *ui.Context) {
 				if playing {
 					icon = iconPause
 				}
-				ui.Icon(c, icon).Size(15, 15).TextColor(ui.RGBA(16, 14, 10, 1)).PassThrough()
+				ui.Icon(c, icon).Size(15, 15).TextColor(p.accentText).PassThrough()
 			})
 			if main.Clicked() && a.player != nil {
 				if playing {
@@ -120,7 +121,7 @@ func (a *app) musicMiniBar(c *ui.Context) {
 				a.window.Invalidate()
 			}
 
-			a.musicBarIconButton(c, "music-bar-next", iconNext, false, "下一首", func() {
+			a.musicBarIconButton(c, p, "music-bar-next", iconNext, false, "下一首", func() {
 				if t, ok := a.musicQueueStep(1); ok {
 					a.playMusicTrack(t, nil)
 				}
@@ -140,12 +141,12 @@ func (a *app) musicMiniBar(c *ui.Context) {
 			}
 			loop.Background(loop.AnimateColor("music-bar-loop-bg", func() ui.Color {
 				if mode != 0 {
-					return ui.RGBA(232, 184, 107, 0.22)
+					return p.accentSoft
 				}
-				return ui.RGBA(255, 255, 255, 0.08)
+				return p.controlBg
 			}(), animColor))
 			loop.Children(func() {
-				color := ui.RGBA(255, 255, 255, 0.72)
+				color := p.textMuted
 				if mode != 0 {
 					color = p.accent
 				}
@@ -160,7 +161,7 @@ func (a *app) musicMiniBar(c *ui.Context) {
 			}
 
 			vol := a.musicVolume()
-			a.musicBarIconButton(c, "music-bar-mute", func() *ui.SVG {
+			a.musicBarIconButton(c, p, "music-bar-mute", func() *ui.SVG {
 				if vol <= 0.001 {
 					return iconVolumeMute
 				}
@@ -175,8 +176,8 @@ func (a *app) musicMiniBar(c *ui.Context) {
 				vs.Draw(func(pt *ui.Painter, r ui.Rect) {
 					fr := float32(v)
 					trackY := r.Y + r.H/2 - 2
-					pt.Fill(ui.Rect{X: r.X, Y: trackY, W: r.W, H: 4}, ui.RGBA(255, 255, 255, 0.16), 2)
-					pt.Fill(ui.Rect{X: r.X, Y: trackY, W: r.W * fr, H: 4}, ui.RGBA(255, 255, 255, 0.62), 2)
+					pt.Fill(ui.Rect{X: r.X, Y: trackY, W: r.W, H: 4}, p.surfaceSelected, 2)
+					pt.Fill(ui.Rect{X: r.X, Y: trackY, W: r.W * fr, H: 4}, p.textMuted, 2)
 				})
 				if vs.Changed() {
 					a.setMusicVolume(v)
@@ -188,18 +189,18 @@ func (a *app) musicMiniBar(c *ui.Context) {
 				Cursor(ui.CursorPointer).Label("播放列表")
 			queue.Background(queue.AnimateColor("music-bar-queue-bg", func() ui.Color {
 				if queueOpen {
-					return ui.RGBA(255, 255, 255, 0.22)
+					return p.controlHover
 				}
-				return ui.RGBA(255, 255, 255, 0.08)
+				return p.controlBg
 			}(), animColor))
 			queue.Children(func() {
-				ui.Icon(c, iconPanelList).Size(15, 15).TextColor(ui.RGBA(255, 255, 255, 0.92)).PassThrough()
+				ui.Icon(c, iconPanelList).Size(15, 15).TextColor(p.text).PassThrough()
 			})
 			if queue.Clicked() {
 				a.toggleMusicQueue()
 			}
 
-			a.musicBarIconButton(c, "music-bar-close", iconClose, false, "停止播放", func() {
+			a.musicBarIconButton(c, p, "music-bar-close", iconClose, false, "停止播放", func() {
 				a.stopMusicPlayback()
 			})
 		})
@@ -207,23 +208,19 @@ func (a *app) musicMiniBar(c *ui.Context) {
 }
 
 // musicBarIconButton is the shared 30px round control used by the bottom strip.
-func (a *app) musicBarIconButton(c *ui.Context, key string, icon *ui.SVG, active bool, label string, onTap func()) {
+func (a *app) musicBarIconButton(c *ui.Context, p appPalette, key string, icon *ui.SVG, active bool, label string, onTap func()) {
 	b := ui.Box(c.Key(key)).Size(30, 30).Radius(15).Center().Shrink(0).
 		Cursor(ui.CursorPointer).Label(label)
 	b.Background(b.AnimateColor(key+"-bg", func() ui.Color {
 		if active {
-			return ui.RGBA(255, 255, 255, 0.22)
+			return p.controlHover
 		}
-		return ui.RGBA(255, 255, 255, 0.08)
+		return p.controlBg
 	}(), animColor))
 	b.Children(func() {
-		ui.Icon(c, icon).Size(15, 15).TextColor(ui.RGBA(255, 255, 255, 0.92)).PassThrough()
+		ui.Icon(c, icon).Size(15, 15).TextColor(p.text).PassThrough()
 	})
 	if b.Clicked() && onTap != nil {
 		onTap()
 	}
 }
-
-
-
-

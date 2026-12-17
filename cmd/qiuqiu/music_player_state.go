@@ -186,7 +186,6 @@ func (a *app) toggleMusicMute() {
 	}
 }
 
-
 // musicMinimizedPlaying is true while the bar is the only place a live song can
 // be seen; the caller keeps frames coming so the progress line moves.
 func (a *app) musicMinimizedPlaying() bool {
@@ -215,8 +214,6 @@ func (a *app) musicCurrentTrack() (musicTrack, bool) {
 	return musicTrack{ID: m.playingID, Name: m.playingName, Artist: m.playingArtist, Cover: m.playingCover}, true
 }
 
-
-
 func (a *app) musicQueuePanel(c *ui.Context, p appPalette, cover string) {
 	m := &a.music
 	m.mu.Lock()
@@ -224,10 +221,11 @@ func (a *app) musicQueuePanel(c *ui.Context, p appPalette, cover string) {
 	playingID := m.playingID
 	m.mu.Unlock()
 
-	// Frosted white card parked in the bottom-right corner: it floats over the
-	// stage instead of reflowing the sleeve or the words. Three tracks is the
-	// window it shows before scrolling — enough to read the order, small enough
-	// to leave the lyrics alone.
+	// Card parked in the bottom-right corner: it floats over the page instead of
+	// reflowing the sleeve or the words. Three tracks is the window it shows
+	// before scrolling — enough to read the order, small enough to leave the
+	// lyrics alone. Every colour comes from the palette so it reads on every
+	// skin, light or dark.
 	rows := len(queue)
 	if rows > 3 {
 		rows = 3
@@ -237,79 +235,75 @@ func (a *app) musicQueuePanel(c *ui.Context, p appPalette, cover string) {
 		cardH = 130
 	}
 	ui.Box(c.Key("music-queue-panel")).Absolute().Right(16).Bottom(100).Width(300).Height(cardH).
-		Radius(16).Border(1, ui.RGBA(255, 255, 255, 0.24)).
-		Background(ui.RGBA(255, 255, 255, 0.16)).Shadow(0, 16, 40, 0, ui.RGBA(0, 0, 0, 0.42)).
+		Radius(16).Border(1, p.borderControl).
+		Background(p.surface).Shadow(0, 16, 40, 0, ui.RGBA(0, 0, 0, 0.42)).
 		Children(func() {
-		ui.Column(c).Fill().Padding(18, 22, 10, 14).Gap(10).Children(func() {
-			ui.Row(c).FillWidth().AlignItems(ui.Center).Gap(8).Children(func() {
-				ui.Text(c, "播放列表").FontSize(14).TextColor(ui.RGBA(255, 255, 255, 0.96)).SingleLine()
-				ui.Text(c, fmt.Sprintf("%d 首", len(queue))).FontSize(11).
-					FontFeatures("tnum").TextColor(ui.RGBA(255, 255, 255, 0.55)).SingleLine()
-				ui.Box(c).Grow(1).Height(1).Background(ui.RGBA(0, 0, 0, 0)).PassThrough()
-				closeBtn := ui.Box(c.Key("music-queue-close")).Size(24, 24).Radius(12).Center().Shrink(0).
-					Cursor(ui.CursorPointer).Background(ui.RGBA(255, 255, 255, 0.12)).Label("关闭列表")
-				closeBtn.Children(func() {
-					ui.Icon(c, iconClose).Size(11, 11).TextColor(ui.RGBA(255, 255, 255, 0.8)).PassThrough()
-				})
-				if closeBtn.Clicked() {
-					a.toggleMusicQueue()
-				}
-			})
-			if len(queue) == 0 {
-				ui.Text(c, "还没有队列，从歌单或榜单里点一首开始").FontSize(12).
-					TextColor(ui.RGBA(255, 255, 255, 0.5))
-				return
-			}
-			ui.Scroll(c.Key("music-queue-scroll")).Fill().Gap(2).ScrollbarStyle(appScrollbar).Children(func() {
-				for i, t := range queue {
-					idx := i
-					track := t
-					row := ui.Row(c.Key(fmt.Sprintf("music-queue-row-%s-%d", track.ID, i))).FillWidth().
-						Height(44).Padding(2, 8).Radius(8).Gap(10).AlignItems(ui.Center).
-						Cursor(ui.CursorPointer).Label("播放 " + track.Name)
-					current := track.ID == playingID
-					bg := ui.RGBA(0, 0, 0, 0)
-					switch {
-					case current:
-						bg = ui.RGBA(255, 255, 255, 0.20)
-					case row.Hovered():
-						bg = ui.RGBA(255, 255, 255, 0.10)
-					}
-					row.Background(row.AnimateColor(fmt.Sprintf("queue-bg-%d", idx), bg, animColor))
-					row.Children(func() {
-						numColor := ui.RGBA(255, 255, 255, 0.45)
-						if current {
-							numColor = ui.RGBA(255, 255, 255, 0.85)
-						}
-						ui.Text(c, fmt.Sprintf("%02d", idx+1)).FontSize(10.5).FontFeatures("tnum").
-							TextColor(numColor).Width(20).Shrink(0).SingleLine()
-						ui.Column(c).Grow(1).MinWidth(0).Gap(1).Children(func() {
-							nameColor := ui.RGBA(255, 255, 255, 0.94)
-							if current {
-								nameColor = ui.RGBA(255, 255, 255, 1)
-							}
-							name := ui.Text(c, track.Name).FontSize(12.5).TextColor(nameColor).SingleLine()
-							if current {
-								name.Bold()
-							}
-							if track.Artist != "" {
-								ui.Text(c, track.Artist).FontSize(10.5).
-									TextColor(ui.RGBA(255, 255, 255, 0.55)).SingleLine()
-							}
-						})
-						ui.Text(c, musicDurationLabel(track.Duration)).FontSize(10.5).
-							FontFeatures("tnum").TextColor(ui.RGBA(255, 255, 255, 0.45)).Width(36).Shrink(0).SingleLine()
+			ui.Column(c).Fill().Padding(18, 22, 10, 14).Gap(10).Children(func() {
+				ui.Row(c).FillWidth().AlignItems(ui.Center).Gap(8).Children(func() {
+					ui.Text(c, "播放列表").FontSize(14).TextColor(p.text).SingleLine()
+					ui.Text(c, fmt.Sprintf("%d 首", len(queue))).FontSize(11).
+						FontFeatures("tnum").TextColor(p.textMuted).SingleLine()
+					ui.Box(c).Grow(1).Height(1).Background(ui.RGBA(0, 0, 0, 0)).PassThrough()
+					closeBtn := ui.Box(c.Key("music-queue-close")).Size(24, 24).Radius(12).Center().Shrink(0).
+						Cursor(ui.CursorPointer).Background(p.controlBg).Label("关闭列表")
+					closeBtn.Children(func() {
+						ui.Icon(c, iconClose).Size(11, 11).TextColor(p.textMuted).PassThrough()
 					})
-					if current && a.musicQueueRevealNeeded(track.ID) {
-						row.ScrollIntoView(ui.ScrollIntoViewOptions{Block: ui.ScrollCenter})
+					if closeBtn.Clicked() {
+						a.toggleMusicQueue()
 					}
-					if row.Clicked() {
-						a.playMusicTrack(track, queue)
-					}
+				})
+				if len(queue) == 0 {
+					ui.Text(c, "还没有队列，从歌单或榜单里点一首开始").FontSize(12).
+						TextColor(p.textMuted)
+					return
 				}
+				ui.Scroll(c.Key("music-queue-scroll")).Fill().Gap(2).ScrollbarStyle(scrollbarStyle(p)).Children(func() {
+					for i, t := range queue {
+						idx := i
+						track := t
+						row := ui.Row(c.Key(fmt.Sprintf("music-queue-row-%s-%d", track.ID, i))).FillWidth().
+							Height(44).Padding(2, 8).Radius(8).Gap(10).AlignItems(ui.Center).
+							Cursor(ui.CursorPointer).Label("播放 " + track.Name)
+						current := track.ID == playingID
+						bg := ui.RGBA(0, 0, 0, 0)
+						switch {
+						case current:
+							bg = p.surfaceSelected
+						case row.Hovered():
+							bg = p.surfaceHover
+						}
+						row.Background(row.AnimateColor(fmt.Sprintf("queue-bg-%d", idx), bg, animColor))
+						row.Children(func() {
+							numColor := p.textFaint
+							if current {
+								numColor = p.text
+							}
+							ui.Text(c, fmt.Sprintf("%02d", idx+1)).FontSize(10.5).FontFeatures("tnum").
+								TextColor(numColor).Width(20).Shrink(0).SingleLine()
+							ui.Column(c).Grow(1).MinWidth(0).Gap(1).Children(func() {
+								name := ui.Text(c, track.Name).FontSize(12.5).TextColor(p.text).SingleLine()
+								if current {
+									name.Bold()
+								}
+								if track.Artist != "" {
+									ui.Text(c, track.Artist).FontSize(10.5).
+										TextColor(p.textMuted).SingleLine()
+								}
+							})
+							ui.Text(c, musicDurationLabel(track.Duration)).FontSize(10.5).
+								FontFeatures("tnum").TextColor(p.textFaint).Width(36).Shrink(0).SingleLine()
+						})
+						if current && a.musicQueueRevealNeeded(track.ID) {
+							row.ScrollIntoView(ui.ScrollIntoViewOptions{Block: ui.ScrollCenter})
+						}
+						if row.Clicked() {
+							a.playMusicTrack(track, queue)
+						}
+					}
+				})
 			})
 		})
-	})
 	_ = cover
 }
 

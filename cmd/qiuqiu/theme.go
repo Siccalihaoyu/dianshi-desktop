@@ -94,6 +94,19 @@ var (
 	}
 )
 
+// scrollbarStyle tints the slim scrollbar with the palette's text colour, so a
+// light skin gets a dark thumb instead of a white one that would vanish on a
+// white panel. The dark default keeps the original white thumb.
+func scrollbarStyle(p appPalette) ui.ScrollbarStyle {
+	s := appScrollbar
+	if p.skinID != "" || p.highContrast {
+		s.Thumb = p.text.Alpha(0.24)
+		s.Hover = p.text.Alpha(0.46)
+		s.Active = p.text.Alpha(0.66)
+	}
+	return s
+}
+
 const scrollGutter float32 = 14
 
 const (
@@ -126,7 +139,13 @@ func appDarkTheme(c *ui.Context) *ui.Theme {
 }
 
 func paletteFor(c *ui.Context) appPalette {
-	prefs := c.Preferences()
+	return paletteForPrefs(c.Preferences())
+}
+
+// paletteForPrefs builds the palette for one set of accessibility preferences
+// and the active skin. Kept separate from *ui.Context so tests can audit every
+// skin's contrast without a live window.
+func paletteForPrefs(prefs ui.Preferences) appPalette {
 	p := appPalette{
 		reduceTransparency: prefs.ReduceTransparency,
 		highContrast:       prefs.HighContrast,

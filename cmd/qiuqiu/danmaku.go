@@ -923,7 +923,7 @@ func danmakuEpisodeButton(c *ui.Context, label string, selected bool) ui.Element
 
 func (a *app) danmakuDialog(c *ui.Context) {
 	s := &a.danmaku
-	p := paletteFor(c)
+	p := stagePalette()
 	keyedDialog(c, "dlg-danmaku", &s.open, func(backdrop, panel ui.Element) {
 		// Translucent scrim lets viewers preview live danmaku behind the sheet while adjusting sliders.
 		backdrop.Background(ui.RGBA(2, 8, 22, 0.24)).Transition(transDialogScrim)
@@ -1019,7 +1019,7 @@ func (a *app) danmakuDialog(c *ui.Context) {
 
 func (a *app) danmakuStatusRow(c *ui.Context) {
 	s := &a.danmaku
-	p := paletteFor(c)
+	p := stagePalette()
 	status := s.message
 	color := p.textMuted
 	switch {

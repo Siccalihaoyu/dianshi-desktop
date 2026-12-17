@@ -438,7 +438,7 @@ func (a *app) localPosterDialog(c *ui.Context) {
 			ui.Text(c, s.err).TextColor(p.warning)
 		}
 		if len(s.matches) != 0 {
-			ui.Scroll(c).FillWidth().MaxHeight(max(float32(80), height-240)).Gap(4).ScrollbarStyle(appScrollbar).Children(func() {
+			ui.Scroll(c).FillWidth().MaxHeight(max(float32(80), height-240)).Gap(4).ScrollbarStyle(scrollbarStyle(p)).Children(func() {
 				for _, m := range s.matches {
 					a.localPosterMatchRow(c, m, busy)
 				}

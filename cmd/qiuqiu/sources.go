@@ -238,7 +238,7 @@ func (a *app) sourcesVODTab(c *ui.Context, stats sourcesSiteStats) {
 		col := ui.Column(c).FillWidth().Padding(16, 18).Gap(12)
 		applySurface(col, p, 13).Children(fn)
 	}
-	ui.Scroll(c).Key("sources-scroll-vod").Grow(1).FillWidth().MinHeight(0).Padding(0, scrollGutter, 0, 0).Gap(12).ScrollbarStyle(appScrollbar).Children(func() {
+	ui.Scroll(c).Key("sources-scroll-vod").Grow(1).FillWidth().MinHeight(0).Padding(0, scrollGutter, 0, 0).Gap(12).ScrollbarStyle(scrollbarStyle(p)).Children(func() {
 		// Card 1: Current VOD config + embedded cloud-drive authorization strip.
 		surfaceCard(func() {
 			ui.Row(c).FillWidth().Wrap().Gap(10).AlignItems(ui.Center).Justify(ui.SpaceBetween).Children(func() {
@@ -367,7 +367,7 @@ func (a *app) sourcesLiveTab(c *ui.Context, liveChannels int) {
 		col := ui.Column(c).FillWidth().Padding(16, 18).Gap(10)
 		applySurface(col, p, 13).Children(fn)
 	}
-	ui.Scroll(c).Key("sources-scroll-live").Grow(1).FillWidth().MinHeight(0).Padding(0, scrollGutter, 0, 0).Gap(12).ScrollbarStyle(appScrollbar).Children(func() {
+	ui.Scroll(c).Key("sources-scroll-live").Grow(1).FillWidth().MinHeight(0).Padding(0, scrollGutter, 0, 0).Gap(12).ScrollbarStyle(scrollbarStyle(p)).Children(func() {
 		// Card 1: Current live subscription configuration.
 		surfaceCard(func() {
 			ui.Row(c).FillWidth().Wrap().Gap(10).AlignItems(ui.Center).Justify(ui.SpaceBetween).Children(func() {

@@ -28,3 +28,7 @@ go tool mygo build -platform windows/amd64 -skip-installer
 ## 许可
 
 MIT，见 [LICENSE](LICENSE)。播放内核是 [mygo-player](https://github.com/arixbit/mygo-player) 加 libmpv（LGPL-2.1-or-later），界面框架是 [MyGo](https://github.com/egoist/mygo)，两者都是开源项目，版权归各自作者。
+
+---
+
+使用你任意一款ai助手对它说：帮我找到网络上所有的源放在软件里！

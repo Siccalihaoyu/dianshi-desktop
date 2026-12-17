@@ -441,7 +441,7 @@ func (a *app) privateSeriesView(c *ui.Context) {
 			return
 		}
 		ui.Scroll(c.Key("private-series-episodes")).FillWidth().Grow(1).MinHeight(0).Gap(8).
-			Padding(0, scrollGutter, 0, 0).ScrollbarStyle(appScrollbar).Children(func() {
+			Padding(0, scrollGutter, 0, 0).ScrollbarStyle(scrollbarStyle(p)).Children(func() {
 			for _, item := range s.episodes {
 				name, episode := mediaHistoryTitle(item)
 				if item.SeriesName == "" {
