@@ -678,6 +678,51 @@ func (a *app) refreshLive(raw string) {
 	a.loadLiveImport(raw, false)
 }
 
+// refreshCache is the sidebar's top-level 刷新缓存 action: it drops the cached
+// live channel lists (in memory and source-live.json on disk) and pulls the
+// active live source again, so signed stream addresses are renewed. Favorites,
+// viewing history and source settings are left untouched.
+func (a *app) refreshCache() {
+	if a.running(jobLive) || a.running(jobSourceProfile) {
+		a.setNotice("正在刷新，请稍候…")
+		return
+	}
+	raw := cleanUserURL(a.live.url)
+	if raw == "" {
+		a.setNotice("还没有直播源，先去「片源管理 → 直播源」添加")
+		return
+	}
+	keepIndex := a.live.selectedSource
+	a.live.importErr = ""
+	a.run(jobLive, "刷新缓存", func(ctx context.Context) (jobResult, error) {
+		doc, err := config.Load(ctx, bundledSourceURL(raw), "", nil)
+		if err != nil {
+			return jobResult{}, err
+		}
+		if len(doc.Lives) == 0 {
+			return jobResult{}, fmt.Errorf("这个地址里没有直播频道，请检查直播源地址")
+		}
+		return jobResult{apply: func() {
+			a.live.cachedChannels = nil
+			a.live.cachedEPG = nil
+			a.live.staleChannels = nil
+			if path, err := a.resolvedSourcePath(); err == nil {
+				_ = removeFileIfExists(liveCachePath(path))
+			}
+			if keepIndex < 0 || keepIndex >= len(doc.Lives) {
+				keepIndex = 0
+			}
+			a.applyLiveImport(raw, doc.Lives, false)
+			if len(a.live.sources) > 0 {
+				a.loadLiveSource(keepIndex)
+			}
+			a.setNotice("缓存已刷新，已重新拉取最新频道")
+		}}, nil
+	}, func(err error) {
+		a.setBackgroundError(jobError("刷新缓存", err))
+	})
+}
+
 func (a *app) openLiveDialog() {
 	a.live.importBackup = false
 	a.live.input = a.live.url
