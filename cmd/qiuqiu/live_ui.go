@@ -674,6 +674,42 @@ func (a *app) importLive(raw string) {
 	a.loadLiveImport(raw, true)
 }
 
+// warmLiveSources loads the saved live subscription in the background at
+// startup when no cached channel list exists yet, so 直播源 and 直播 show the
+// saved sources no matter which page the user opens first. Until it succeeds
+// live.restore stays set, so opening 直播 or 电台 retries with a visible message.
+func (a *app) warmLiveSources() {
+	if !a.live.restore || a.live.url == "" {
+		return
+	}
+	raw := cleanUserURL(a.live.url)
+	a.run(jobLive, "", func(ctx context.Context) (jobResult, error) {
+		doc, err := config.Load(ctx, bundledSourceURL(raw), "", nil)
+		if err != nil {
+			return jobResult{}, err
+		}
+		if len(doc.Lives) == 0 {
+			return jobResult{}, fmt.Errorf("这个地址里没有直播频道，请检查直播源地址")
+		}
+		return jobResult{apply: func() {
+			if a.live.url != raw || !a.live.restore {
+				return
+			}
+			a.setLiveImport(raw, doc.Lives)
+			if a.persist {
+				if err := a.saveLiveSource(raw); err != nil {
+					a.setBackgroundError("保存直播地址失败：" + err.Error())
+				}
+			}
+			if len(a.live.sources) > 0 {
+				a.loadLiveSource(0)
+			}
+		}}, nil
+	}, func(err error) {
+		a.setBackgroundError(jobError("加载直播源", err))
+	})
+}
+
 func (a *app) refreshLive(raw string) {
 	a.loadLiveImport(raw, false)
 }

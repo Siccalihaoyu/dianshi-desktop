@@ -725,6 +725,7 @@ func main() {
 		a.restoreOpenList()
 		// MyGo can show the window on its first native query or update.
 		a.restoreSavedSource()
+		a.warmLiveSources()
 		// DIANSHI_THUMB_TEST captures one still frame for a single URL, for
 		// diagnosing the in-process live thumbnail pipeline.
 		if testURL := strings.TrimSpace(os.Getenv("DIANSHI_THUMB_TEST")); testURL != "" {
