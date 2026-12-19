@@ -233,8 +233,7 @@ func (a *app) musicPlaylistView(c *ui.Context, p appPalette) {
 func (a *app) musicTrackList(c *ui.Context, p appPalette, tracks []musicTrack, playing, loadingID string, albumColumn bool) {
 	for i, track := range tracks {
 		row := ui.Row(c.Key(fmt.Sprintf("music-track-%s-%d", track.ID, i))).FillWidth().
-			Height(musicTrackRowH).Padding(4, 14).Radius(8).Gap(14).AlignItems(ui.Center).
-			Cursor(ui.CursorPointer).Label("播放 " + track.Name + " " + track.Artist)
+			Height(musicTrackRowH).Padding(4, 14).Radius(8).Gap(14).AlignItems(ui.Center)
 		bg := ui.RGBA(0, 0, 0, 0)
 		current := track.ID == playing
 		switch {
@@ -245,48 +244,79 @@ func (a *app) musicTrackList(c *ui.Context, p appPalette, tracks []musicTrack, p
 		}
 		row.Background(row.AnimateColor(fmt.Sprintf("track-bg-%d", i), bg, animColor))
 		row.Children(func() {
-			num := fmt.Sprintf("%02d", i+1)
-			numColor := p.textFaint
-			if current {
-				num = "▶"
-				numColor = p.accent
-			}
-			ui.Text(c, num).FontSize(11.5).FontFeatures("tnum").TextColor(numColor).
-				Width(26).Shrink(0).SingleLine()
-			ui.Column(c).Width(320).Shrink(0).Children(func() {
-				nameColor := p.text
+			main := ui.Row(c).Grow(1).MinWidth(0).Gap(14).AlignItems(ui.Center).
+				Cursor(ui.CursorPointer).Label("播放 " + track.Name + " " + track.Artist)
+			applyPressPose(main)
+			main.Children(func() {
+				num := fmt.Sprintf("%02d", i+1)
+				numColor := p.textFaint
 				if current {
-					nameColor = p.accent
+					num = "▶"
+					numColor = p.accent
 				}
-				ui.Text(c, track.Name).FontSize(13).TextColor(nameColor).SingleLine()
-			})
-			ui.Column(c).Grow(1).MinWidth(0).Children(func() {
-				if albumColumn {
-					ui.Text(c, track.Album).FontSize(11.5).TextColor(p.textFaint).SingleLine()
-					return
-				}
-				artist := track.Artist
-				if artist == "" {
-					artist = track.Album
-				}
-				who := ui.Text(c, artist).FontSize(11.5).SingleLine()
-				if track.ArtistID != "" {
-					who.Cursor(ui.CursorPointer).TextColor(p.textMuted).Label("打开歌手 " + artist)
-					if who.Hovered() {
-						who.TextColor(p.accentLightText)
+				ui.Text(c, num).FontSize(11.5).FontFeatures("tnum").TextColor(numColor).
+					Width(26).Shrink(0).SingleLine()
+				ui.Column(c).Width(320).Shrink(0).Children(func() {
+					nameColor := p.text
+					if current {
+						nameColor = p.accent
 					}
-					if who.Clicked() {
-						a.openMusicArtist(track.ArtistID, track.Artist)
+					ui.Text(c, track.Name).FontSize(13).TextColor(nameColor).SingleLine()
+				})
+				ui.Column(c).Grow(1).MinWidth(0).Children(func() {
+					if albumColumn {
+						ui.Text(c, track.Album).FontSize(11.5).TextColor(p.textFaint).SingleLine()
+						return
 					}
+					artist := track.Artist
+					if artist == "" {
+						artist = track.Album
+					}
+					who := ui.Text(c, artist).FontSize(11.5).SingleLine()
+					if track.ArtistID != "" {
+						who.Cursor(ui.CursorPointer).TextColor(p.textMuted).Label("打开歌手 " + artist)
+						if who.Hovered() {
+							who.TextColor(p.accentLightText)
+						}
+						if who.Clicked() {
+							a.openMusicArtist(track.ArtistID, track.Artist)
+						}
+					} else {
+						who.TextColor(p.textMuted)
+					}
+				})
+				if loadingID == track.ID {
+					ui.Text(c, "获取中…").FontSize(11).TextColor(p.accentLightText).Width(64).Shrink(0).SingleLine()
 				} else {
-					who.TextColor(p.textMuted)
+					ui.Text(c, musicDurationLabel(track.Duration)).FontSize(11).FontFeatures("tnum").
+						TextColor(p.textFaint).Width(46).Shrink(0).SingleLine()
 				}
 			})
-			if loadingID == track.ID {
-				ui.Text(c, "获取中…").FontSize(11).TextColor(p.accentLightText).Width(64).Shrink(0).SingleLine()
-			} else {
-				ui.Text(c, musicDurationLabel(track.Duration)).FontSize(11).FontFeatures("tnum").
-					TextColor(p.textFaint).Width(46).Shrink(0).SingleLine()
+			if main.Clicked() {
+				a.playMusicFromLibrary(track, tracks)
+			}
+			// 收藏歌曲：点亮后进入「收藏 → 音乐」。
+			fav := a.isMusicFavorite(track.ID)
+			starIcon := iconStarOutline
+			starLabel := "收藏 " + track.Name
+			starBg, starBorder, starFg := p.surfaceSubtle, p.border, p.textMuted
+			if fav {
+				starIcon = iconStarFilled
+				starLabel = "取消收藏 " + track.Name
+				starBg, starBorder, starFg = p.goldSoft, p.goldBorder, p.gold
+			}
+			starBtn := ui.ButtonBase(c.Key(fmt.Sprintf("music-fav-%s-%d", track.ID, i))).Size(26, 26).Radius(8).Center().
+				Shrink(0).Cursor(ui.CursorPointer).Label(starLabel).Tooltip(starLabel)
+			if !fav && starBtn.Hovered() {
+				starBg, starBorder, starFg = p.surfaceHover, p.borderControl, p.text
+			}
+			animStarFg := animateButtonChrome(starBtn, "mstar", starBg, starBorder, starFg)
+			applyPressPose(starBtn)
+			starBtn.Children(func() {
+				ui.Icon(c, starIcon).Size(13, 13).TextColor(animStarFg).PassThrough()
+			})
+			if starBtn.Clicked() {
+				a.toggleMusicFavorite(track)
 			}
 			play := ui.Box(c).Size(26, 26).Radius(13).Center().Shrink(0).
 				Background(func() ui.Color {
@@ -302,9 +332,6 @@ func (a *app) musicTrackList(c *ui.Context, p appPalette, tracks []musicTrack, p
 				a.playMusicFromLibrary(track, tracks)
 			}
 		})
-		if row.Clicked() {
-			a.playMusicFromLibrary(track, tracks)
-		}
 	}
 }
 

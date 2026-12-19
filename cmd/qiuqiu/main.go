@@ -86,6 +86,10 @@ type app struct {
 	discovery         discoveryBrowser
 	live              liveBrowser
 	music             musicHub
+	musicFavs         musicFavoritesStore
+	favCategoryID     string
+	favLiveRetryPhase string
+	favLiveRetryAt    time.Time
 	// startTab is the tab to reopen once the configuration lands (routeKind+1,
 	// 0 = none), so DIANSHI_START_TAB survives an in-flight source refresh.
 	startTab   int
@@ -706,6 +710,7 @@ func main() {
 		a.initDiscovery()
 		a.restoreHistory()
 		a.restoreFavorites()
+		a.restoreMusicFavorites()
 		a.restoreLiveState()
 		a.restoreSearchHistory()
 		a.restoreLatency()

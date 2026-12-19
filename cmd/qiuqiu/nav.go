@@ -41,7 +41,7 @@ var tabs = []struct {
 	{routeRadio, "电台"},
 	{routeMusic, "音乐"},
 	{routeHistory, "历史"},
-	{routeFavorites, "追剧"},
+	{routeFavorites, "收藏"},
 	{routeSources, "片源管理"},
 }
 

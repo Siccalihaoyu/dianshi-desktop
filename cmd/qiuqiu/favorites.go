@@ -443,7 +443,7 @@ func (a *app) favoritesStrip(c *ui.Context) {
 	})
 }
 
-func (a *app) favoritesView(c *ui.Context) {
+func (a *app) favoritesVideoView(c *ui.Context) {
 	p := paletteFor(c)
 	if a.favorites.readErr != nil {
 		emptyState(c, "追剧列表暂时无法读取", "本地追剧文件格式异常，可检查后重试。")
