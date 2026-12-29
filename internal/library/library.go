@@ -75,6 +75,11 @@ type Options struct {
 	Interactive   bool
 	Latency       map[string]time.Duration
 	PreferredKeys map[string]bool
+	// Localize may rewrite the video titles of a page in place before the page
+	// is emitted or cached, so a site naming titles in another language joins
+	// the titles the app already groups. It runs on scan workers and must be
+	// safe for concurrent use.
+	Localize func(ctx context.Context, videos []catalog.Video)
 }
 
 // Result is one site's completed page; failures do not discard other results.
@@ -373,10 +378,18 @@ func execute(parent context.Context, work task, options Options) (out completion
 		out.cached = true
 		return out
 	}
+	localize := func(page *catalog.Page) {
+		if options.Localize != nil && len(page.Videos) > 0 {
+			options.Localize(ctx, page.Videos)
+		}
+	}
 	if options.Query != "" && options.SearchCache != nil {
 		key := searchKey{origin: target.Entry.Key(), assets: options.Assets, kind: target.Entry.Site.Kind, query: options.Query, page: max(target.Page, 1)}
 		if page, err, ok := options.SearchCache.get(key); ok {
 			out.page, out.err, out.cooling, out.cached = page, err, err != nil, true
+			if out.err == nil {
+				localize(&out.page)
+			}
 			return out
 		}
 		defer func() {
@@ -422,16 +435,21 @@ func execute(parent context.Context, work task, options Options) (out completion
 	switch {
 	case options.Query != "":
 		out.page, out.err = session.Search(ctx, options.Query, target.Page)
+		if out.err == nil {
+			localize(&out.page)
+		}
 	case target.Page > 1:
 		page, err := session.Category(ctx, string(target.category), target.Page)
 		out.err = err
 		if err == nil {
+			localize(&page)
 			out.setHomeBatch(*target, page)
 		}
 	default:
 		page, category, err := source.Home(ctx, session, categories)
 		out.err = err
 		if err == nil {
+			localize(&page)
 			cursor := *target
 			cursor.category = category
 			kind := target.Entry.Site.Kind

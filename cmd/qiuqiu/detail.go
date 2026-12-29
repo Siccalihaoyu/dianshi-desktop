@@ -27,6 +27,11 @@ const episodeChunk = 50
 // on a single slow source.
 var detailHedgeDelay = 1500 * time.Millisecond
 
+// titlePriorityWait caps how long a title page lets a priority source answer
+// before auto-opening a regular source. It only delays titles that can be
+// served by such a source; the page stays interactive meanwhile.
+var titlePriorityWait = 5 * time.Second
+
 // titlePage is one title and the sites that have it. Its session belongs to
 // the source on show, and serves the player while an episode plays.
 type titlePage struct {
@@ -45,7 +50,8 @@ type titlePage struct {
 	detail           *catalog.Detail
 	line             int  // chosen play line
 	chunk            int  // chosen range of episodes
-	synopsisExpanded bool // whether full description is expanded
+	synopsisExpanded bool      // whether full description is expanded
+	priorityWaitUntil time.Time // give a priority source this long to answer before auto-opening
 }
 
 // openTitle shows a title. Without seeds, its sources are searched for in
@@ -211,11 +217,11 @@ func (a *app) candidates() []library.Item {
 		if x.failed != y.failed {
 			return y.failed
 		}
-		if x.preferred != y.preferred {
-			return x.preferred
-		}
 		if x.priority != y.priority {
 			return x.priority > y.priority
+		}
+		if x.preferred != y.preferred {
+			return x.preferred
 		}
 		if x.consecutiveFailures != y.consecutiveFailures {
 			return x.consecutiveFailures < y.consecutiveFailures
@@ -250,24 +256,31 @@ func (a *app) autoOpenTitle() {
 	preferredSeen := false
 	var untried []library.Item
 	for _, item := range candidates {
-		isPref := preferred.matches(item)
-		if isPref {
+		if preferred.matches(item) {
 			preferredSeen = true
 		}
 		if t.failed[itemKey(item)] != "" {
 			continue
 		}
-		if isPref {
-			untried = append([]library.Item{item}, untried...)
-		} else {
-			untried = append(untried, item)
-		}
+		// candidates() is already ordered: priority sources lead, then the
+		// remembered source, then the quickest healthy one.
+		untried = append(untried, item)
 	}
+	search := a.titleSearch()
+	searchingThis := titleKey(search.query) == titleKey(t.name) && titleKey(t.name) != ""
 	// Library replies arrive out of order. Give the saved source its chance
 	// before auto-opening a quicker search response from another site.
-	search := a.titleSearch()
-	if !preferredSeen && preferred.VideoID != "" && a.configAvailable(preferred.ConfigURL) && search.running && titleKey(search.query) == titleKey(t.name) {
+	if !preferredSeen && preferred.VideoID != "" && a.configAvailable(preferred.ConfigURL) && search.running && searchingThis {
 		return
+	}
+	// A priority source can title films in another language; let it answer
+	// before opening a regular source, then fall back normally. The wait is
+	// capped so a missing or slow priority source cannot stall the page.
+	if len(untried) > 0 && untried[0].Entry.Site.Priority == 0 && search.running && searchingThis && !search.priorityReplied && a.hasPrioritySite() {
+		if remaining := time.Until(t.priorityWaitUntil); remaining > 0 {
+			a.scheduleTitleAutoOpen(t, min(remaining, 400*time.Millisecond))
+			return
+		}
 	}
 	if len(untried) >= 2 && detailHedgeDelay > 0 {
 		a.openCandidatesHedged(untried[0], untried[1])
@@ -287,7 +300,54 @@ func (a *app) startTitleSearch() {
 	if a.inStack(routeSearch) && a.title.sourceScan == nil {
 		a.title.sourceScan = &libraryScan{}
 	}
+	a.title.priorityWaitUntil = time.Now().Add(titlePriorityWait)
 	a.startScan(a.titleSearch(), a.title.name, false)
+}
+
+// scheduleTitleAutoOpen re-runs the automatic source pick once the priority
+// source's grace period ends, in case no further scan event arrives first.
+func (a *app) scheduleTitleAutoOpen(t *titlePage, after time.Duration) {
+	if after <= 0 {
+		after = 10 * time.Millisecond
+	}
+	time.AfterFunc(after, func() {
+		run := func() {
+			if !a.closed && a.title == t {
+				a.autoOpenTitle()
+			}
+		}
+		if a.dispatch == nil {
+			run()
+			return
+		}
+		a.dispatch(run)
+	})
+}
+
+// hasPrioritySite reports whether any configured site asks to lead title
+// source lists ("priority"), so waiting for it makes sense.
+func (a *app) hasPrioritySite() bool {
+	if a.library.root == nil {
+		return false
+	}
+	if configHasPrioritySite(a.library.root) {
+		return true
+	}
+	for _, doc := range a.library.cached {
+		if doc != nil && configHasPrioritySite(doc) {
+			return true
+		}
+	}
+	return false
+}
+
+func configHasPrioritySite(doc *config.Config) bool {
+	for _, site := range doc.Sites {
+		if site.Priority > 0 && !site.Kind.Unsupported() {
+			return true
+		}
+	}
+	return false
 }
 
 func (a *app) refreshTitleSearch(previousDocs map[string]*config.Config) {
@@ -321,6 +381,7 @@ func (a *app) refreshTitleSearch(previousDocs map[string]*config.Config) {
 			t.seeds = append(t.seeds, item)
 		}
 	}
+	t.priorityWaitUntil = time.Now().Add(titlePriorityWait)
 	a.startScan(t.sourceScan, t.name, false)
 }
 

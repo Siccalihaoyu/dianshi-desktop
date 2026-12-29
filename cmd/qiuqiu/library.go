@@ -67,6 +67,7 @@ type libraryScan struct {
 	feedMoreFailed   bool
 	appendingFeed    bool
 	retryingSearch   bool
+	priorityReplied  bool // a priority source answered this pass
 	cancel           context.CancelFunc
 	generation       uint64
 	running, stopped bool
@@ -367,6 +368,7 @@ func (a *app) runLibraryScan(s *libraryScan, query string, mode scanMode) {
 		Interactive:   s == &a.library.search,
 		Latency:       a.latency.snapshot(),
 		PreferredKeys: preferred,
+		Localize:      a.scanTitleLocalizer(query),
 	}
 	if t := a.title; t != nil && s == t.sourceScan {
 		// Refresh the other sites, even when a previous search cached a miss.
@@ -425,6 +427,9 @@ func (a *app) runLibraryScan(s *libraryScan, query string, mode scanMode) {
 	s.feedMoreFailed = false
 	s.appendingFeed = more && s == &l.feed
 	s.retryingSearch = mode == scanRetry
+	if !more {
+		s.priorityReplied = false
+	}
 	s.query, s.running, s.stopped = query, true, false
 	ctx, cancel := context.WithCancel(a.libraryContext())
 	s.cancel = cancel
@@ -684,6 +689,9 @@ func (a *app) appendLibraryEvent(s *libraryScan, event library.Event, reserve in
 		return docAdded
 	}
 	entryKey := result.Target.Entry.Key()
+	if result.Target.Entry.Site.Priority > 0 {
+		s.priorityReplied = true
+	}
 	// A site just answered: record latency on success, and update live health
 	// from home scans (or heal a site that returns search results).
 	if event.Duration > 0 && event.Err == nil {

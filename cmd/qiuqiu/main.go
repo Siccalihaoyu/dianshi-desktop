@@ -18,6 +18,7 @@ import (
 	"github.com/arixbit/qiuqiu-desktop/internal/danmaku"
 	"github.com/arixbit/qiuqiu-desktop/internal/pan"
 	"github.com/arixbit/qiuqiu-desktop/internal/proxy"
+	"github.com/arixbit/qiuqiu-desktop/internal/titlealias"
 )
 
 // app is the window state; only the UI thread changes it. open is nil in the
@@ -104,6 +105,7 @@ type app struct {
 	searchFocus       ui.Handle
 	latency           latencyStore
 	siteHealth        siteHealthStore
+	titleAliases      *titlealias.Store
 	showFailedSites   bool
 	homeResumeIdx     int
 	homeResumeDir     int
@@ -715,6 +717,7 @@ func main() {
 		a.restoreSearchHistory()
 		a.restoreLatency()
 		a.restoreSiteHealth()
+		a.restoreTitleAliases()
 		a.restorePreferences()
 		a.restoreSeriesSkips()
 		a.restoreSourceMemory()
