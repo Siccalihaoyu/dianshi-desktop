@@ -848,6 +848,11 @@ func libraryItemRank(item library.Item, query string, hot map[string]bool) int {
 }
 
 func libraryItemRankWithKey(item library.Item, name, query string, hot map[string]bool) int {
+	// A configuration can mark a site as its preferred source ("priority").
+	// Those sites lead every feed page and every search result.
+	if item.Entry.Site.Priority > 0 {
+		return 0
+	}
 	if query == "" {
 		// The feed is the sites' latest updates. A title the Douban lists
 		// already call hot comes first, so the feed surfaces what is

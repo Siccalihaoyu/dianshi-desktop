@@ -175,6 +175,7 @@ func (a *app) candidates() []library.Item {
 		item                library.Item
 		failed              bool
 		preferred           bool
+		priority            int
 		consecutiveFailures int
 		hasSuccess          bool
 		startMS             int64
@@ -197,6 +198,7 @@ func (a *app) candidates() []library.Item {
 			item:                item,
 			failed:              len(t.failed) > 0 && t.failed[ik] != "",
 			preferred:           memory.Preferred.matches(item),
+			priority:            item.Entry.Site.Priority,
 			consecutiveFailures: rec.ConsecutiveFailures,
 			hasSuccess:          rec.Successes > 0,
 			startMS:             rec.StartMS,
@@ -211,6 +213,9 @@ func (a *app) candidates() []library.Item {
 		}
 		if x.preferred != y.preferred {
 			return x.preferred
+		}
+		if x.priority != y.priority {
+			return x.priority > y.priority
 		}
 		if x.consecutiveFailures != y.consecutiveFailures {
 			return x.consecutiveFailures < y.consecutiveFailures

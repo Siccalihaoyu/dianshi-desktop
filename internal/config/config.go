@@ -70,6 +70,10 @@ type Site struct {
 	Jar        string          `json:"jar,omitempty"`
 	Kind       Kind            `json:"kind"`
 	Searchable json.RawMessage `json:"searchable,omitempty"`
+	// Priority lifts a site above the ordinary ranking: higher values come
+	// first in feeds, search results and the title's source list. Absent
+	// means 0, the behaviour of every configuration written before it.
+	Priority int `json:"priority,omitempty"`
 }
 
 // SearchEnabled honors TVBox's optional numeric, string or boolean search flag.
@@ -371,6 +375,7 @@ func buildConfig(base string, clean []byte, spider, notice string) (*Config, err
 			Ext        json.RawMessage `json:"ext"`
 			Jar        string          `json:"jar"`
 			Searchable json.RawMessage `json:"searchable"`
+			Priority   int             `json:"priority"`
 		} `json:"sites"`
 	}
 	if err := json.Unmarshal(clean, &raw); err != nil {
@@ -403,6 +408,7 @@ func buildConfig(base string, clean []byte, spider, notice string) (*Config, err
 			Jar:        jar,
 			Kind:       Classify(s.Type, api, ext, ""),
 			Searchable: s.Searchable,
+			Priority:   s.Priority,
 		})
 	}
 	return cfg, nil

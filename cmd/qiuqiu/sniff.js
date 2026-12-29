@@ -1,14 +1,19 @@
 (() => {
   const records = [], seen = new Set();
+  // Embed sites sometimes pre-roll an adult ad clip before the episode.
+  // Never report those as the movie, even when the player asks for them.
+  const adMedia = /(^|[/_.\-])(bigtits|porn|xxx|hentai|milf|onlyfans)([/_.\-]|$)/i;
   const isMedia = value => {
-    try { return /\.(m3u8|mp4|m4v|mov|flv|mp3|m4a|aac)$/i.test(new URL(value, location.href).pathname); }
-    catch (_) { return false; }
+    try {
+      const u = new URL(value, location.href);
+      return /\.(m3u8|mp4|m4v|mov|flv|mp3|m4a|aac)$/i.test(u.pathname) && !adMedia.test(u.pathname);
+    } catch (_) { return false; }
   };
   const save = item => {
     if (!item || typeof item.url !== "string" || records.length >= 128) return;
     try {
       const u = new URL(item.url, location.href);
-      if (!/^https?:$/.test(u.protocol) || seen.has(u.href)) return;
+      if (!/^https?:$/.test(u.protocol) || seen.has(u.href) || adMedia.test(u.pathname)) return;
       seen.add(u.href);
       const record = {url:u.href, referer:item.referer || location.href, headers:item.headers || {}};
       records.push(record);

@@ -9,6 +9,7 @@ import (
 	"strconv"
 	"strings"
 	"sync"
+	"time"
 
 	"github.com/arixbit/qiuqiu-desktop/internal/config"
 	"github.com/arixbit/qiuqiu-desktop/internal/drpy"
@@ -121,7 +122,10 @@ func Open(ctx context.Context, site config.Site, assets string) (*Session, []Cat
 	if site.Kind != config.KindDRPY2 {
 		return nil, nil, fmt.Errorf("暂不支持此站点类型：%s", site.Kind)
 	}
-	eng, err := drpy.Open(drpy.Options{AssetsDir: assets})
+	// A detail call may fetch several pages (for example one request per
+	// season of a long-running series); keep the script cap just under the
+	// 30s detail job deadline so slow networks still finish.
+	eng, err := drpy.Open(drpy.Options{AssetsDir: assets, Timeout: 28 * time.Second})
 	if err != nil {
 		return nil, nil, err
 	}
