@@ -175,6 +175,106 @@ func radioFrequency(name string) string {
 	return ""
 }
 
+// radioTitle trims the dial position and the CNR catalogue prefix off a radio
+// name so the card title shows the whole station ("中国之声") while the FM
+// badge and the CNR-1 tile still carry the frequency and the number.
+func radioTitle(name string) string {
+	out := strings.Join(strings.Fields(name), " ")
+	for pass := 0; pass < 3; pass++ {
+		removed := false
+		low := strings.ToLower(out)
+		for i := 0; i+1 < len(low); i++ {
+			am := false
+			if low[i] == 'f' && low[i+1] == 'm' {
+			} else if low[i] == 'a' && low[i+1] == 'm' {
+				am = true
+			} else {
+				continue
+			}
+			if i > 0 && isASCIILetter(out[i-1]) {
+				continue
+			}
+			j := i + 2
+			for j < len(out) && (out[j] == ' ' || out[j] == '\t') {
+				j++
+			}
+			k := j
+			for k < len(out) && out[k] >= '0' && out[k] <= '9' {
+				k++
+			}
+			if k == j {
+				continue
+			}
+			whole := atoiDigits(out[j:k])
+			if am {
+				if whole < 500 || whole > 1700 {
+					continue
+				}
+			} else {
+				if k >= len(out) || out[k] != '.' {
+					continue
+				}
+				m := k + 1
+				for m < len(out) && out[m] >= '0' && out[m] <= '9' {
+					m++
+				}
+				if m == k+1 || whole < 76 || whole > 108 {
+					continue
+				}
+				k = m
+			}
+			left := strings.TrimRight(out[:i], " \t·•-—–/|_，,、:：")
+			right := strings.TrimLeft(out[k:], " \t·•-—–/|_，,、:：")
+			switch {
+			case left == "":
+				out = right
+			case right == "":
+				out = left
+			default:
+				out = left + " " + right
+			}
+			removed = true
+			break
+		}
+		if !removed {
+			break
+		}
+	}
+	// CNR catalogue prefix: "CNR-1 中国之声" → "中国之声".
+	if len(out) >= 3 && strings.EqualFold(out[:3], "CNR") {
+		i := 3
+		for i < len(out) && (out[i] == '-' || out[i] == '_' || out[i] == ' ' || out[i] == '#') {
+			i++
+		}
+		j := i
+		for j < len(out) && out[j] >= '0' && out[j] <= '9' {
+			j++
+		}
+		if j > i {
+			if rest := strings.TrimLeft(out[j:], " \t·•-—–/|_，,、:："); rest != "" {
+				out = rest
+			}
+		}
+	}
+	out = strings.Join(strings.Fields(out), " ")
+	if out == "" {
+		return strings.TrimSpace(name)
+	}
+	return out
+}
+
+func isASCIILetter(c byte) bool {
+	return (c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z')
+}
+
+func atoiDigits(s string) int {
+	n := 0
+	for i := 0; i < len(s); i++ {
+		n = n*10 + int(s[i]-'0')
+	}
+	return n
+}
+
 // cnrNumber identifies the 央广 (CNR) family so those stations can open the
 // radio page in their official order, 中国之声 first.
 func cnrNumber(name string) (int, bool) {
@@ -207,7 +307,7 @@ func cnrNumber(name string) (int, bool) {
 	}
 	// Only the station's own name counts: "广东音乐之声" is a local station that
 	// happens to share CNR-3's brand, not cnr3 itself.
-	clean := strings.NewReplacer(" ", "", "　", "").Replace(name)
+	clean := strings.NewReplacer(" ", "", "　", "").Replace(radioTitle(name))
 	for _, b := range brands {
 		if clean == b.match ||
 			strings.HasSuffix(clean, "台"+b.match) ||

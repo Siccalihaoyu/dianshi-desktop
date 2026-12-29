@@ -1520,3 +1520,54 @@ func TestRefreshCacheRefreshesVODConfigAndLiveChannels(t *testing.T) {
 		t.Fatalf("empty-state notice = %q", c.status)
 	}
 }
+
+// One channel table can carry both television and radio sources: each tab lists
+// only its own kind and switches over automatically.
+func TestRadioTabListsOnlyRadioSourcesAndSwitchesSources(t *testing.T) {
+	tvChannels := []iptv.Channel{{Name: "CCTV-1 综合", Group: "央视频道", Streams: []iptv.Stream{{URL: "https://example.com/tv.m3u8"}}}}
+	radioChannels := []iptv.Channel{
+		{Name: "中国之声", Group: "01 电台·央广系", Streams: []iptv.Stream{{URL: "https://example.com/cnr.m3u8"}}},
+		{Name: "经济之声", Group: "01 电台·央广系", Streams: []iptv.Stream{{URL: "https://example.com/jj.m3u8"}}},
+	}
+	a := &app{}
+	t.Cleanup(a.close)
+	a.live.sources = []iptv.Source{
+		{Name: "全网精选 · 71频道", URL: "https://example.com/tv.m3u"},
+		{Name: "稳定精选", URL: "https://example.com/tv2.m3u"},
+		{Name: "电台 · 实测精选", URL: "https://example.com/radio.m3u"},
+	}
+	a.live.cachedChannels = map[string][]iptv.Channel{
+		"https://example.com/tv.m3u":    tvChannels,
+		"https://example.com/tv2.m3u":   tvChannels,
+		"https://example.com/radio.m3u": radioChannels,
+	}
+	a.live.url = "source://dianshi-catvod.json"
+	a.live.selectedSource = 0
+	a.live.channels = tvChannels
+
+	a.switchTab(routeRadio)
+	if !a.live.radioOnly || a.live.selectedSource != 2 || len(a.live.channels) != 2 {
+		t.Fatalf("电台 did not switch to the radio source: radioOnly=%t source=%d channels=%d",
+			a.live.radioOnly, a.live.selectedSource, len(a.live.channels))
+	}
+	tt := ui.NewTester(a.view, 1120, 760)
+	if tt.HasText("全网精选 · 71频道") || tt.HasText("稳定精选") {
+		t.Fatalf("电台 page lists television sources: %v", tt.Texts())
+	}
+	if !tt.HasText("中国之声") || !tt.HasText("经济之声") {
+		t.Fatalf("电台 page missing radio stations: %v", tt.Texts())
+	}
+
+	a.switchTab(routeLive)
+	if a.live.radioOnly || a.live.selectedSource != 0 || len(a.live.channels) != 1 {
+		t.Fatalf("直播 did not switch back to a TV source: radioOnly=%t source=%d channels=%d",
+			a.live.radioOnly, a.live.selectedSource, len(a.live.channels))
+	}
+	tt.Frame()
+	if tt.HasText("电台 · 实测精选") {
+		t.Fatalf("直播 page lists the radio source: %v", tt.Texts())
+	}
+	if !tt.HasText("全网精选 · 71频道") || !tt.HasText("稳定精选") {
+		t.Fatalf("直播 page lost its television sources: %v", tt.Texts())
+	}
+}

@@ -317,6 +317,39 @@ func liveSourceCacheKey(source iptv.Source) string {
 	return b.String()
 }
 
+// liveSourceIsRadio reports whether a saved live source feeds 电台 rather than
+// 直播. Loaded channel data is authoritative; before a source has been read,
+// its name and address decide.
+func (a *app) liveSourceIsRadio(source iptv.Source) bool {
+	if channels := a.activeLiveChannelCache()[liveSourceCacheKey(source)]; len(channels) > 0 {
+		for _, channel := range channels {
+			if isRadioChannel(channel) {
+				return true
+			}
+		}
+		return false
+	}
+	text := strings.ToLower(source.Name + " " + source.URL)
+	for _, hint := range []string{"电台", "广播", "收音机", "radio"} {
+		if strings.Contains(text, hint) {
+			return true
+		}
+	}
+	return false
+}
+
+// tabLiveSources lists the sources shown on the current tab, keeping their
+// indexes in live.sources for loading.
+func (a *app) tabLiveSources() []int {
+	indices := make([]int, 0, len(a.live.sources))
+	for i, source := range a.live.sources {
+		if a.liveSourceIsRadio(source) == a.live.radioOnly {
+			indices = append(indices, i)
+		}
+	}
+	return indices
+}
+
 func cloneLiveChannels(channels []iptv.Channel) []iptv.Channel {
 	if len(channels) == 0 {
 		return nil
@@ -646,26 +679,41 @@ func (a *app) setLiveSources(sources []iptv.Source) {
 
 // showLive loads what the live tab needs when it comes on show.
 func (a *app) showLive() {
-	a.live.radioOnly = false
-	a.live.group = ""
-	a.live.query = ""
-	a.live.channelList, a.live.panelChannelList = ui.ListState{}, ui.ListState{}
-	if a.live.restore {
-		a.importLive(a.live.url)
-	} else if a.live.selectedSource < 0 && len(a.live.sources) > 0 {
-		a.loadLiveSource(0)
-	}
+	a.showChannelTab(false)
 }
 
 // showRadio opens the same channel browser on the radio groups alone.
 func (a *app) showRadio() {
-	a.live.radioOnly = true
+	a.showChannelTab(true)
+}
+
+// showChannelTab enters 直播 (radio=false) or 电台 (radio=true). One channel
+// table can carry both television and radio sources; each tab lists only the
+// sources of its own kind and switches over when the selected source belongs
+// to the other tab, so neither page opens on "这个来源没有频道".
+func (a *app) showChannelTab(radio bool) {
+	a.live.radioOnly = radio
 	a.live.group = ""
 	a.live.query = ""
 	a.live.channelList, a.live.panelChannelList = ui.ListState{}, ui.ListState{}
 	if a.live.restore {
 		a.importLive(a.live.url)
-	} else if a.live.selectedSource < 0 && len(a.live.sources) > 0 {
+		return
+	}
+	if len(a.live.sources) == 0 {
+		return
+	}
+	selected := a.live.selectedSource
+	if selected >= 0 && selected < len(a.live.sources) && a.liveSourceIsRadio(a.live.sources[selected]) == radio {
+		return
+	}
+	for i, source := range a.live.sources {
+		if a.liveSourceIsRadio(source) == radio {
+			a.loadLiveSource(i)
+			return
+		}
+	}
+	if selected < 0 {
 		a.loadLiveSource(0)
 	}
 }
@@ -1191,17 +1239,12 @@ func (a *app) liveChannelCard(c *ui.Context, index int, isLast bool) {
 			}
 			ui.Column(c).Grow(1).MinWidth(0).Gap(3).Children(func() {
 				ui.Row(c).FillWidth().Gap(7).AlignItems(ui.Center).Children(func() {
-					ui.Text(c, tidyChannelName(channel.Name)).FontSize(14).Bold().TextColor(p.text).SingleLine().Grow(1).MinWidth(0)
+					cardTitle := tidyChannelName(channel.Name)
 					if live.radioOnly {
-						badge := "FM"
-						if freq := radioFrequency(channel.Name); freq != "" {
-							badge = freq
-						}
-						ui.Box(c).Padding(2, 5).Radius(4).Background(p.surfaceSubtle).Border(1, p.border).Shrink(0).
-							Children(func() {
-								ui.Text(c, badge).FontSize(8.5).Bold().TextColor(p.textFaint).SingleLine().PassThrough()
-							})
+						// The frequency lives in the badge; the title keeps the full station name.
+						cardTitle = radioTitle(channel.Name)
 					}
+					ui.Text(c, cardTitle).FontSize(14).Bold().TextColor(p.text).SingleLine().Grow(1).MinWidth(0)
 				})
 				epgNow, _ := a.channelEPGCurrent(channel)
 				nowTitle := ""
@@ -1223,6 +1266,9 @@ func (a *app) liveChannelCard(c *ui.Context, index int, isLast bool) {
 				meta := liveChannelMeta(channel, epgNow != nil)
 				if live.radioOnly {
 					var parts []string
+					if f := radioFrequency(channel.Name); f != "" {
+						parts = append(parts, f)
+					}
 					if g := radioGroupLabel(channel.Group); g != "" {
 						parts = append(parts, g)
 					}
@@ -1295,7 +1341,8 @@ func (a *app) liveView(c *ui.Context) {
 		return
 	}
 	ui.Column(c).Fill().Gap(12).Children(func() {
-		showSources := len(live.sources) > 1
+		tabSources := a.tabLiveSources()
+		showSources := len(tabSources) > 1
 		showSearch := len(live.channels) > 20 || live.query != ""
 		showLoading := !showSources && len(live.channels) == 0 && a.running(jobLive)
 		groups := live.groups()
@@ -1308,8 +1355,8 @@ func (a *app) liveView(c *ui.Context) {
 				ui.Column(c).Gap(3).Grow(1).MinWidth(0).Children(func() {
 					ui.Text(c, kindTitle).FontSize(26).Bold().SingleLine()
 					subtitle := fmt.Sprintf("%d 个%s · %d 个分组", len(live.filteredChannels(false)), kindUnit, len(groups))
-					if len(live.sources) > 1 {
-						subtitle += fmt.Sprintf(" · %d 个来源", len(live.sources))
+					if showSources {
+						subtitle += fmt.Sprintf(" · %d 个来源", len(tabSources))
 					}
 					ui.Text(c, subtitle).FontSize(13).TextColor(p.textMuted).SingleLine().
 						FontFeatures("tnum").ContentTransition(ctNumeric)
@@ -1333,7 +1380,8 @@ func (a *app) liveView(c *ui.Context) {
 		if showSources {
 			ui.Column(c).FillWidth().Padding(0, scrollGutter, 0, 0).Gap(0).Children(func() {
 				ui.ScrollHorizontal(c).FillWidth().Gap(18).Scrollbars(false).Children(func() {
-					for i, source := range live.sources {
+					for _, i := range tabSources {
+						source := live.sources[i]
 						if underlineTab(c, "live-source", fmt.Sprintf("live-source-%d", i), source.Name, i == live.selectedSource).Clicked() {
 							a.loadLiveSource(i)
 						}
@@ -1365,7 +1413,11 @@ func (a *app) liveView(c *ui.Context) {
 			resumeSource, resumeChannel = -1, -1
 		}
 		if resumeSource >= 0 || resumeChannel >= 0 {
-			a.liveLastResumeBar(c, resumeChannel)
+			// A television channel is not a radio resume target: on 电台 only a
+			// station the viewer actually listened to earns the resume bar.
+			if !live.radioOnly || resumeChannel >= 0 {
+				a.liveLastResumeBar(c, resumeChannel)
+			}
 		}
 		allLabel, allCount := "全部频道", len(live.filteredChannels(false))
 		if live.radioOnly {
