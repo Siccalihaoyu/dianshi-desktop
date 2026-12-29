@@ -647,7 +647,7 @@ func (a *app) sidebar(c *ui.Context) {
 			if railIconButton(c, navIconLink, "打开链接", "粘贴视频直链或网盘分享链接", btnH).Clicked() {
 				a.openLinkDialog()
 			}
-			if railIconButton(c, navIconRefresh, "刷新缓存", "清掉直播缓存，重新拉取最新频道", btnH).Clicked() {
+			if railIconButton(c, navIconRefresh, "刷新缓存", "清掉缓存，重新拉取片源配置与直播频道", btnH).Clicked() {
 				a.refreshCache()
 			}
 			return
@@ -674,7 +674,7 @@ func (a *app) sidebar(c *ui.Context) {
 		}
 		openFileBtn := sidebarActionButton(c, navIconFile, "打开文件", "打开本地视频 ("+openFileShortcutHint()+")")
 		openLinkBtn := sidebarActionButton(c, navIconLink, "打开链接", "粘贴视频直链或网盘分享链接")
-		refreshBtn := sidebarActionButton(c, navIconRefresh, "刷新缓存", "清掉直播缓存，重新拉取最新频道")
+		refreshBtn := sidebarActionButton(c, navIconRefresh, "刷新缓存", "清掉缓存，重新拉取片源配置与直播频道")
 		if shortWin {
 			sourcesBtn.Height(32)
 			openFileBtn.Height(32)

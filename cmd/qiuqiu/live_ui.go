@@ -714,24 +714,34 @@ func (a *app) refreshLive(raw string) {
 	a.loadLiveImport(raw, false)
 }
 
-// refreshCache is the sidebar's top-level 刷新缓存 action: it drops the cached
-// live channel lists (in memory and source-live.json on disk) and pulls the
-// active live source again, so signed stream addresses are renewed. Favorites,
-// viewing history and source settings are left untouched.
+// refreshCache is the sidebar's top-level 刷新缓存 action: one press brings
+// every source back to the latest state. It drops the cached vod
+// configuration and live channel lists, then pulls the active VOD config and
+// live source again (new sites show up, signed stream addresses are renewed).
+// Favorites, viewing history and source settings are left untouched.
 func (a *app) refreshCache() {
-	if a.running(jobLive) || a.running(jobSourceProfile) {
+	if a.running(jobLive) || a.running(jobConfig) || a.running(jobSourceProfile) {
 		a.setNotice("正在刷新，请稍候…")
 		return
 	}
-	raw := cleanUserURL(a.live.url)
-	if raw == "" {
-		a.setNotice("还没有直播源，先去「片源管理 → 直播源」添加")
+	liveRaw := cleanUserURL(a.live.url)
+	vodRaw := cleanUserURL(a.browser.configURL)
+	if liveRaw == "" && vodRaw == "" {
+		a.setNotice("还没有片源，先去「片源管理」添加")
+		return
+	}
+	refreshingVOD := false
+	if vodRaw != "" {
+		refreshingVOD = true
+		a.refreshConfig(vodRaw)
+	}
+	if liveRaw == "" {
 		return
 	}
 	keepIndex := a.live.selectedSource
 	a.live.importErr = ""
 	a.run(jobLive, "刷新缓存", func(ctx context.Context) (jobResult, error) {
-		doc, err := config.Load(ctx, bundledSourceURL(raw), "", nil)
+		doc, err := config.Load(ctx, bundledSourceURL(liveRaw), "", nil)
 		if err != nil {
 			return jobResult{}, err
 		}
@@ -748,11 +758,15 @@ func (a *app) refreshCache() {
 			if keepIndex < 0 || keepIndex >= len(doc.Lives) {
 				keepIndex = 0
 			}
-			a.applyLiveImport(raw, doc.Lives, false)
+			a.applyLiveImport(liveRaw, doc.Lives, false)
 			if len(a.live.sources) > 0 {
 				a.loadLiveSource(keepIndex)
 			}
-			a.setNotice("缓存已刷新，已重新拉取最新频道")
+			if refreshingVOD {
+				a.setNotice("缓存已刷新，已重新拉取片源配置与直播频道")
+			} else {
+				a.setNotice("缓存已刷新，已重新拉取最新频道")
+			}
 		}}, nil
 	}, func(err error) {
 		a.setBackgroundError(jobError("刷新缓存", err))

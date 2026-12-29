@@ -1460,3 +1460,63 @@ func TestRound2GPTReviewEdgeCases(t *testing.T) {
 		t.Fatalf("zero-episode response falsely announced stale new episode: %q", a.status)
 	}
 }
+
+// 刷新缓存 is the one button users press when "片源怎么不对了": it must refresh
+// both the VOD config (so newly published sites show up) and the live channel
+// list (so signed stream addresses renew), not just one of them.
+func TestRefreshCacheRefreshesVODConfigAndLiveChannels(t *testing.T) {
+	var vodCalls, liveCalls int
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		switch r.URL.Path {
+		case "/config.json":
+			vodCalls++
+			fmt.Fprintf(w, `{"sites":[{"key":"s1","name":"示例站","type":1,"api":"http://%s/api"}]}`, r.Host)
+		case "/live.json":
+			liveCalls++
+			fmt.Fprintf(w, `{"lives":[{"name":"测试直播","url":"http://%s/list.m3u"}]}`, r.Host)
+		case "/list.m3u":
+			fmt.Fprint(w, "#EXTM3U\n#EXTINF:-1 group-title=\"测试\",演示频道\nhttps://example.com/live.m3u8\n")
+		default:
+			http.NotFound(w, r)
+		}
+	}))
+	defer srv.Close()
+
+	a := &app{}
+	t.Cleanup(a.close)
+	a.loadConfig(srv.URL + "/config.json")
+	a.loadLiveImport(srv.URL+"/live.json", false)
+	if a.browser.configURL == "" || a.live.url == "" || vodCalls != 1 || liveCalls != 1 {
+		t.Fatalf("setup failed: vod=%q live=%q vodCalls=%d liveCalls=%d", a.browser.configURL, a.live.url, vodCalls, liveCalls)
+	}
+	a.refreshCache()
+	if vodCalls != 2 {
+		t.Fatalf("刷新缓存 did not re-pull the VOD config: vodCalls=%d", vodCalls)
+	}
+	if liveCalls != 2 {
+		t.Fatalf("刷新缓存 did not re-pull the live source: liveCalls=%d", liveCalls)
+	}
+	if a.status != "缓存已刷新，已重新拉取片源配置与直播频道" {
+		t.Fatalf("unexpected completion notice: %q", a.status)
+	}
+
+	// With only a VOD config (no live source) the button still refreshes the config.
+	b := &app{}
+	t.Cleanup(b.close)
+	b.loadConfig(srv.URL + "/config.json")
+	b.refreshCache()
+	if vodCalls != 4 {
+		t.Fatalf("VOD-only 刷新缓存 did not re-pull the VOD config: vodCalls=%d", vodCalls)
+	}
+	if b.status != "影视配置已刷新" {
+		t.Fatalf("VOD-only refresh notice = %q", b.status)
+	}
+
+	// With nothing configured, show the setup hint instead of a dead button.
+	c := &app{}
+	t.Cleanup(c.close)
+	c.refreshCache()
+	if c.status != "还没有片源，先去「片源管理」添加" {
+		t.Fatalf("empty-state notice = %q", c.status)
+	}
+}
