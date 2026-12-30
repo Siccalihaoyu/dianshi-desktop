@@ -141,7 +141,7 @@ func newPrefetchHTTPClient() *http.Client {
 	t.ReadBufferSize = 128 << 10
 	t.WriteBufferSize = 128 << 10
 	return &http.Client{
-		Transport: httpx.WrapRoundTripper(t, httpx.TracingOptions{
+		Transport: httpx.WrapRoundTripper(httpx.NewResilientTransport(t), httpx.TracingOptions{
 			Threshold:      httpx.DefaultSlowThreshold,
 			AllowCloseIdle: true,
 		}),

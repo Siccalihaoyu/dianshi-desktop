@@ -101,7 +101,7 @@ var (
 	})
 
 	sharedRoundTripper = sync.OnceValue(func() http.RoundTripper {
-		return WrapRoundTripper(NewTransport(), TracingOptions{
+		return WrapRoundTripper(NewResilientTransport(NewTransport()), TracingOptions{
 			Threshold:      DefaultSlowThreshold,
 			AllowCloseIdle: false,
 		})
@@ -138,6 +138,11 @@ func NewTransport() *http.Transport {
 	} else {
 		t = netproxy.Transport().Clone()
 	}
+	return tuneTransport(t)
+}
+
+// tuneTransport applies the shared pooling and dial limits to t.
+func tuneTransport(t *http.Transport) *http.Transport {
 	t.DialContext = (&net.Dialer{
 		Timeout:   DefaultDialTimeout,
 		KeepAlive: DefaultKeepAlive,
@@ -206,7 +211,7 @@ func NewStreamClient(responseHeaderTimeout time.Duration, disableCompression boo
 		t.ResponseHeaderTimeout = responseHeaderTimeout
 	}
 	return &http.Client{
-		Transport: WrapRoundTripper(t, TracingOptions{
+		Transport: WrapRoundTripper(NewResilientTransport(t), TracingOptions{
 			Threshold:      DefaultSlowThreshold,
 			AllowCloseIdle: true,
 		}),
