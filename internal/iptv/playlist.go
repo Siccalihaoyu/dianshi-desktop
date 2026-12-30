@@ -267,7 +267,40 @@ func parseStream(base, raw string, headers map[string]string) Stream {
 	for name := range values {
 		extra[name] = values.Get(name)
 	}
-	return Stream{URL: resolve(base, raw), Headers: MergeHeaders(headers, extra)}
+	return Stream{URL: UnwrapCatvodStreamURL(resolve(base, raw)), Headers: MergeHeaders(headers, extra)}
+}
+
+// UnwrapCatvodStreamURL resolves catvod's wrapped playlist entries such as
+//   https://live.catvod.com/playlist.m3u?id=fx:<base64url of target>&tk=...
+// to the broadcast URL they carry. The wrapper answers with a Cloudflare
+// challenge page and an extra redirect for ordinary players (mpv reports
+// "loading failed (-13)"), while the payload is playable directly. Entries
+// that are not fx: payloads (e.g. the relative /lr/ relay ids that only
+// resolve to a placeholder backup.m3u8) are returned unchanged.
+func UnwrapCatvodStreamURL(raw string) string {
+	trimmed := strings.TrimSpace(raw)
+	u, err := url.Parse(trimmed)
+	if err != nil || u.Host == "" {
+		return raw
+	}
+	if !strings.EqualFold(u.Hostname(), "live.catvod.com") || !strings.HasSuffix(strings.ToLower(u.Path), "/playlist.m3u") {
+		return raw
+	}
+	id := strings.TrimSpace(u.Query().Get("id"))
+	if len(id) < 4 || !strings.EqualFold(id[:3], "fx:") {
+		return raw
+	}
+	id = strings.TrimRight(id[3:], "=")
+	payload, err := base64.RawURLEncoding.DecodeString(id)
+	if err != nil {
+		return raw
+	}
+	target := strings.TrimSpace(string(payload))
+	tu, err := url.Parse(target)
+	if err != nil || tu.Host == "" || (tu.Scheme != "http" && tu.Scheme != "https") {
+		return raw
+	}
+	return target
 }
 
 // MergeHeaders copies and canonicalizes headers; explicit values take priority.

@@ -303,6 +303,12 @@ func (p *Proxy) doSessionRequestWithTimeout(ctx context.Context, method, target 
 	return p.doWithTimeout(req, timeoutLimit)
 }
 
+// defaultUpstreamUserAgent presents proxied fetches as a desktop browser.
+// Several CDNs (Cloudflare-fronted catvod endpoints among them) answer Go's
+// default "Go-http-client" agent with a managed challenge page that a video
+// player cannot solve, surfacing as "mpv playback: loading failed (-13)".
+const defaultUpstreamUserAgent = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0.0.0 Safari/537.36"
+
 func applyMap(req *http.Request, bh boundHeaders) {
 	for k, v := range bh.headers {
 		if v == "" || strings.EqualFold(k, "Host") {
@@ -312,6 +318,9 @@ func applyMap(req *http.Request, bh boundHeaders) {
 			continue
 		}
 		req.Header.Set(k, v)
+	}
+	if req.Header.Get("User-Agent") == "" {
+		req.Header.Set("User-Agent", defaultUpstreamUserAgent)
 	}
 }
 

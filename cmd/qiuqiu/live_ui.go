@@ -1048,6 +1048,7 @@ func (a *app) startLiveChannel(index, streamIndex, attempts int) bool {
 	open, touched := a.panelOpen, a.panelTouched
 	for attempts < len(channel.Streams) {
 		stream := channel.Streams[streamIndex]
+		stream.URL = iptv.UnwrapCatvodStreamURL(stream.URL)
 		attempts++
 		u, err := url.Parse(strings.TrimSpace(stream.URL))
 		scheme := ""
