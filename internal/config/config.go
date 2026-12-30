@@ -128,7 +128,10 @@ func HTTPFetcher(client *http.Client) Fetcher {
 
 func httpFetcher(client *http.Client, headers map[string]string) Fetcher {
 	if client == nil {
-		client = httpx.NewClient(30 * time.Second)
+		// No total timeout: big live playlists (several MB) can take minutes on
+		// a direct connection. Bound the wait for response headers and leave
+		// the overall deadline to the caller's context.
+		client = httpx.NewStreamClient(30*time.Second, false)
 	}
 	return func(ctx context.Context, raw string) (Response, error) {
 		if strings.HasPrefix(raw, "file://") {

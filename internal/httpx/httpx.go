@@ -16,6 +16,7 @@ import (
 	"net/url"
 	"os"
 	"sync"
+	"sync/atomic"
 	"time"
 
 	"github.com/egoist/mygo/netproxy"
@@ -109,14 +110,34 @@ var (
 	sharedStreamClient = sync.OnceValue(func() *http.Client {
 		return NewStreamClient(30*time.Second, false)
 	})
+
+	bypassProxy atomic.Bool
 )
+
+// SetBypassProxy turns direct connections on or off. It must be called during
+// startup, before the shared transports are built: with direct connections the
+// app ignores the system proxy (WinINET/WinHTTP/PAC) and HTTP_PROXY variables.
+func SetBypassProxy(on bool) { bypassProxy.Store(on) }
+
+// BypassProxy reports whether outbound requests go direct without a proxy.
+func BypassProxy() bool { return bypassProxy.Load() }
 
 // NewTransport clones MyGo's proxy-aware transport (preserving system proxy
 // and PAC resolution) and tunes connection pooling and dial timeouts for high
 // concurrency. Unlike http.DefaultTransport (whose MaxIdleConnsPerHost is 2),
 // it keeps up to 16 idle connections per host and bounds connect waits to 10s.
+//
+// When BypassProxy is on, the transport dials every host directly instead of
+// asking the environment or the system proxy settings, so live television and
+// radio streams never take the detour through a local proxy client.
 func NewTransport() *http.Transport {
-	t := netproxy.Transport().Clone()
+	var t *http.Transport
+	if BypassProxy() {
+		t = http.DefaultTransport.(*http.Transport).Clone()
+		t.Proxy = nil
+	} else {
+		t = netproxy.Transport().Clone()
+	}
 	t.DialContext = (&net.Dialer{
 		Timeout:   DefaultDialTimeout,
 		KeepAlive: DefaultKeepAlive,

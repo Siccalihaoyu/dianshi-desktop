@@ -21,7 +21,6 @@ import (
 
 	"github.com/arixbit/qiuqiu-desktop/internal/httpx"
 	"github.com/egoist/mygo"
-	"github.com/egoist/mygo/netproxy"
 )
 
 // updatePublicKey is mygo.json updates.publicKey. The build injects the same
@@ -520,7 +519,7 @@ func parseUpdatePublicKey(s string) (ed25519.PublicKey, error) {
 }
 
 func newUpdateDownloadClient() *http.Client {
-	transport := netproxy.Transport().Clone()
+	transport := httpx.NewTransport()
 	transport.DisableCompression = true
 	transport.ResponseHeaderTimeout = 30 * time.Second
 	return &http.Client{Transport: transport, CheckRedirect: updateResumeRedirect}
@@ -551,7 +550,7 @@ type updateResumeTransport struct {
 
 func newUpdateResumeTransport(store *updateResumeStore, base http.RoundTripper) *updateResumeTransport {
 	if base == nil {
-		base = netproxy.Transport().Clone()
+		base = httpx.NewTransport()
 	}
 	return &updateResumeTransport{
 		base:   base,

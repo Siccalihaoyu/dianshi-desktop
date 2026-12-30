@@ -259,6 +259,10 @@ func jobTimeout(slot jobSlot) time.Duration {
 		return 90 * time.Second
 	case jobWebDAVScan:
 		return 10 * time.Minute
+	case jobLive:
+		// Direct (no proxy) reads of large channel playlists can trickle in
+		// over a slow link; give them room instead of failing at 30s.
+		return 5 * time.Minute
 	default:
 		return 30 * time.Second
 	}

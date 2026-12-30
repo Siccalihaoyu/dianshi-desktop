@@ -626,6 +626,8 @@ func (a *app) pauseForWindowHide() {
 }
 
 func main() {
+	// 看电视不走代理：片源、直播/电台流和海报都直连 CDN，不经过系统代理。
+	applyDirectNetworkPolicy()
 	// Portable first: with a data folder beside the exe, every path the app
 	// touches (sources, preferences, cache, logs) resolves there, so the
 	// folder can be zipped and handed to someone else as-is.

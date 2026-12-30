@@ -9,6 +9,8 @@ import (
 	"syscall"
 	"time"
 	"unsafe"
+
+	"github.com/arixbit/qiuqiu-desktop/internal/httpx"
 )
 
 // Windows keeps its HTTP proxy in the registry, and Go's standard library only
@@ -149,6 +151,9 @@ func systemProxyURL() *url.URL {
 func proxiedClient(timeout time.Duration) *http.Client {
 	tr := &http.Transport{
 		Proxy: func(*http.Request) (*url.URL, error) {
+			if httpx.BypassProxy() {
+				return nil, nil
+			}
 			return systemProxyURL(), nil
 		},
 		ForceAttemptHTTP2:   true,
