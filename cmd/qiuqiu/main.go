@@ -16,6 +16,7 @@ import (
 
 	"github.com/arixbit/qiuqiu-desktop/internal/catalog"
 	"github.com/arixbit/qiuqiu-desktop/internal/danmaku"
+	"github.com/arixbit/qiuqiu-desktop/internal/iptv"
 	"github.com/arixbit/qiuqiu-desktop/internal/pan"
 	"github.com/arixbit/qiuqiu-desktop/internal/proxy"
 	"github.com/arixbit/qiuqiu-desktop/internal/titlealias"
@@ -273,6 +274,14 @@ func (a *app) view(c *ui.Context) {
 	// screenshotted) without waiting on a real stream to buffer.
 	if os.Getenv("DIANSHI_PREVIEW_LOADING") == "1" {
 		a.playerBufferingCenter(c)
+	}
+	// Same idea for the radio stage: DIANSHI_PREVIEW_RADIO=1 puts the browser
+	// on a stand-in station so the stage art can be reviewed without tuning in.
+	if os.Getenv("DIANSHI_PREVIEW_RADIO") == "1" {
+		a.playingLive = true
+		a.live.channels = []iptv.Channel{{Name: "中国之声 FM106.1", Group: "01 国内电台"}}
+		a.live.playingChannel = 0
+		a.radioStageBackdrop(c)
 	}
 }
 
