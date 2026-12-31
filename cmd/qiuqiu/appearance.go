@@ -117,12 +117,21 @@ func (a *app) appearanceView(c *ui.Context) {
 	})
 }
 
+// previewPalette tells applySkin that a palette is being built for a 176px tile,
+// not for the window: the tile paints its own 384×216 cut, so decoding the
+// full-size photograph here would be tens of megabytes per card.
+var previewPalette bool
+
 // paletteForSkin builds the palette one skin produces, contrast guard included,
 // so a preview shows exactly the colours the app will use when that skin is worn.
 func paletteForSkin(s *skinSpec) appPalette {
 	old := activeSkin
 	activeSkin = s
-	defer func() { activeSkin = old }()
+	previewPalette = true
+	defer func() {
+		previewPalette = false
+		activeSkin = old
+	}()
 	return paletteForPrefs(ui.Preferences{})
 }
 
@@ -150,10 +159,10 @@ func (a *app) appearanceTile(c *ui.Context, p appPalette, s *skinSpec) {
 		preview := ui.Box(c).FillWidth().Height(94).Radius(10).Clip().
 			LinearGradient(sp.backdrop).PassThrough()
 		preview.Children(func() {
-			if sp.wallArt != nil {
+			if thumb := wallArtThumb(s.Art); thumb != nil {
 				ui.Box(c).Absolute().Top(0).Left(0).Right(0).Bottom(0).Clip().Children(func() {
-					ui.Image(c, sp.wallArt).Fill().Fit(ui.Cover).Cache().PassThrough()
-					ui.Box(c).Fill().Background(sp.wallVeil).PassThrough()
+					ui.Image(c, thumb).Fill().Fit(ui.Cover).Cache().PassThrough()
+					ui.Box(c).Fill().Background(s.Veil).PassThrough()
 				})
 			}
 			// Two accent dots and a sample card, so the palette reads at a glance.

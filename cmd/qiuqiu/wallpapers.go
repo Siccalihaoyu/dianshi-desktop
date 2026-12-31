@@ -10,32 +10,53 @@ import (
 // wallArtFS carries the photographic wallpapers shipped inside the binary, so a
 // wallpaper skin works in the portable build with no extra files and no network.
 //
-//go:embed assets/wall-neon.jpg assets/wall-velvet.jpg assets/wall-frost.jpg assets/wall-gold.jpg
+//go:embed assets/wall-*.jpg
 var wallArtFS embed.FS
 
+// wallThumbFS carries the 384×216 cut of every wallpaper. 外观中心 paints every
+// card's preview at once; decoding twelve full-size photographs to fill 176×94
+// strips would cost tens of megabytes for nothing.
+//
+//go:embed assets/thumbs/wall-*.jpg
+var wallThumbFS embed.FS
+
 var (
-	wallDecodeOnce sync.Once
-	wallDecoded    = map[string]ui.ImageSource{}
+	wallMu       sync.Mutex
+	wallDecoded  = map[string]ui.ImageSource{}
+	thumbDecoded = map[string]ui.ImageSource{}
 )
 
-// wallArt returns the decoded picture for one wallpaper skin, decoding the pack
-// once on first use. A decode failure simply leaves the skin on its gradient.
-func wallArt(key string) ui.ImageSource {
+// loadWall decodes one picture on first request and remembers the miss, so a
+// skin whose file never shipped costs one failed lookup, not a retry per frame.
+// Only the picture actually in use is ever decoded at full size.
+func loadWall(fsys embed.FS, dir, key string, cache map[string]ui.ImageSource) ui.ImageSource {
 	if key == "" {
 		return nil
 	}
-	wallDecodeOnce.Do(func() {
-		for _, name := range []string{"neon", "velvet", "frost", "gold"} {
-			data, err := wallArtFS.ReadFile("assets/wall-" + name + ".jpg")
-			if err != nil {
-				continue
-			}
-			img, err := ui.DecodeImage(data)
-			if err != nil || img == nil {
-				continue
-			}
-			wallDecoded[name] = img
-		}
-	})
-	return wallDecoded[key]
+	wallMu.Lock()
+	defer wallMu.Unlock()
+	if img, ok := cache[key]; ok {
+		return img
+	}
+	data, err := fsys.ReadFile(dir + key + ".jpg")
+	if err != nil {
+		cache[key] = nil
+		return nil
+	}
+	img, err := ui.DecodeImage(data)
+	if err != nil {
+		img = nil
+	}
+	cache[key] = img
+	return img
+}
+
+// wallArt returns the full-bleed photograph for one wallpaper skin.
+func wallArt(key string) ui.ImageSource {
+	return loadWall(wallArtFS, "assets/wall-", key, wallDecoded)
+}
+
+// wallArtThumb returns the small cut of the same photograph for tile previews.
+func wallArtThumb(key string) ui.ImageSource {
+	return loadWall(wallThumbFS, "assets/thumbs/wall-", key, thumbDecoded)
 }

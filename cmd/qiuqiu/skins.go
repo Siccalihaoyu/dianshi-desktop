@@ -315,7 +315,10 @@ func applySkin(p *appPalette, s *skinSpec) {
 	if s.Art != "" {
 		// The photo sits full-bleed; the veil plus shade keep the composite close
 		// to the gradient the contrast guard measured, so tokens stay valid.
-		p.wallArt = wallArt(s.Art)
+		// A tile preview paints its own small cut, so it skips the decode.
+		if !previewPalette {
+			p.wallArt = wallArt(s.Art)
+		}
 		p.wallVeil = s.Veil
 		p.wallShade = ui.LinearGradient{Angle: 180, Stops: []ui.GradientStop{
 			{Color: s.BG.Alpha(0.06), At: 0},
