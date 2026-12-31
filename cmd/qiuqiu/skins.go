@@ -16,6 +16,12 @@ type skinSpec struct {
 
 	Light bool
 
+	// Art names one of the embedded photographic wallpapers ("neon", "velvet",
+	// "frost", "gold"). When set, the skin paints the photo full-bleed and lays
+	// Veil plus a vertical shade over it, so panels and text keep their floors.
+	Art  string
+	Veil ui.Color
+
 	BG, BG2   ui.Color
 	FG, Muted ui.Color
 	Card      ui.Color
@@ -220,6 +226,56 @@ var appSkins = []skinSpec{
 		Radius: 16,
 		Wall:   skinGrad(180, ui.Hex("#FFFFFF"), 0, ui.Hex("#EDEEF2"), 1),
 	},
+
+	// ---- photographic wallpapers: a real picture under glass ----
+	// These are the only skins whose background is an image the user can see
+	// grain and light in. Each keeps its palette locked to the photo's own hue,
+	// so cards, chips and text still read as one designed surface rather than a
+	// screenshot with a UI pasted on top.
+	{
+		ID: "neon", Name: "午夜霓虹", Tag: "星轨夜空，电紫薄荷", From: "城市夜景",
+		Art: "neon", Veil: ui.RGBA(7, 5, 16, 0.58),
+		BG:  ui.Hex("#070510"), BG2: ui.Hex("#130C26"),
+		FG: ui.Hex("#F5F1FF"), Muted: ui.RGBA(209, 199, 238, 0.82),
+		Card: ui.RGBA(15, 11, 30, 0.58), CardHover: ui.RGBA(26, 18, 48, 0.70),
+		Border: ui.RGBA(168, 148, 255, 0.20),
+		Accent: ui.Hex("#B48CFF"), Accent2: ui.Hex("#54F0CD"), OnAccent: ui.Hex("#0B0618"),
+		Radius: 18,
+		Wall:   skinGrad(180, ui.Hex("#2B1248"), 0, ui.Hex("#0C0619"), 0.58, ui.Hex("#05030C"), 1),
+	},
+	{
+		ID: "velvet", Name: "丝绒幕", Tag: "剧院暗红，暖金光尘", From: "剧场幕布",
+		Art: "velvet", Veil: ui.RGBA(14, 3, 6, 0.56),
+		BG:  ui.Hex("#140507"), BG2: ui.Hex("#2B0A11"),
+		FG: ui.Hex("#FBEFE9"), Muted: ui.RGBA(233, 197, 181, 0.82),
+		Card: ui.RGBA(44, 9, 15, 0.56), CardHover: ui.RGBA(68, 15, 23, 0.68),
+		Border: ui.RGBA(255, 168, 128, 0.20),
+		Accent: ui.Hex("#E8B25A"), Accent2: ui.Hex("#FF7A62"), OnAccent: ui.Hex("#1A0505"),
+		Radius: 16,
+		Wall:   skinGrad(180, ui.Hex("#5B1018"), 0, ui.Hex("#22070C"), 0.58, ui.Hex("#100305"), 1),
+	},
+	{
+		ID: "frost", Name: "极昼雪原", Tag: "冷雾雪光，通透浅色", From: "雪原日光",
+		Art: "frost", Veil: ui.RGBA(244, 250, 255, 0.66), Light: true,
+		BG:  ui.Hex("#EAF2FA"), BG2: ui.Hex("#FFFFFF"),
+		FG: ui.Hex("#10202F"), Muted: ui.Hex("#57697B"),
+		Card: ui.RGBA(255, 255, 255, 0.80), CardHover: ui.Hex("#FFFFFF"),
+		Border: ui.RGBA(28, 72, 112, 0.16),
+		Accent: ui.Hex("#2C6FB5"), Accent2: ui.Hex("#6FA8D8"), OnAccent: ui.Hex("#FFFFFF"),
+		Radius: 18,
+		Wall:   skinGrad(180, ui.Hex("#CFE3F5"), 0, ui.Hex("#EDF5FC"), 0.6, ui.Hex("#FFFFFF"), 1),
+	},
+	{
+		ID: "goldmist", Name: "流金雾", Tag: "香槟流体，深夜奢华", From: "长曝光光带",
+		Art: "gold", Veil: ui.RGBA(11, 8, 4, 0.58),
+		BG:  ui.Hex("#0C0904"), BG2: ui.Hex("#1F1708"),
+		FG: ui.Hex("#FBF4E4"), Muted: ui.RGBA(229, 210, 172, 0.82),
+		Card: ui.RGBA(34, 25, 10, 0.56), CardHover: ui.RGBA(52, 38, 14, 0.68),
+		Border: ui.RGBA(240, 205, 128, 0.22),
+		Accent: ui.Hex("#E8C069"), Accent2: ui.Hex("#FFF1C9"), OnAccent: ui.Hex("#171003"),
+		Radius: 20,
+		Wall:   skinGrad(180, ui.Hex("#3B2B0D"), 0, ui.Hex("#171004"), 0.58, ui.Hex("#080502"), 1),
+	},
 }
 
 // activeSkin is the appearance in force. It lives next to paletteFor because
@@ -255,6 +311,18 @@ func applySkin(p *appPalette, s *skinSpec) {
 	// skin catalogue in appSkins must stay exactly as authored.
 	p.backdrop = ui.LinearGradient{Angle: s.Wall.Angle, Stops: append([]ui.GradientStop(nil), s.Wall.Stops...)}
 	p.paneBg = s.BG2
+
+	if s.Art != "" {
+		// The photo sits full-bleed; the veil plus shade keep the composite close
+		// to the gradient the contrast guard measured, so tokens stay valid.
+		p.wallArt = wallArt(s.Art)
+		p.wallVeil = s.Veil
+		p.wallShade = ui.LinearGradient{Angle: 180, Stops: []ui.GradientStop{
+			{Color: s.BG.Alpha(0.06), At: 0},
+			{Color: s.BG.Alpha(0.30), At: 0.54},
+			{Color: s.BG.Alpha(0.58), At: 1},
+		}}
+	}
 
 	p.sidebarBg = s.BG2.Alpha(0.55)
 	p.sidebarBorder = s.Border

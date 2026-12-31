@@ -55,12 +55,43 @@ const (
 
 var librarySearchIcon = ui.MustParseSVG([]byte(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><circle cx="10" cy="10" r="6" fill="none" stroke="currentColor" stroke-width="2"/><path d="M15 15L21 21" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>`))
 
-// sidebarLogoSVG matches qiuqiu-icon/qiuqiu-icon-light.svg.
+// full mark: retro set + world + signal, for the splash and share cards
 //
 //go:embed assets/sidebar-logo.svg
 var sidebarLogoSVG []byte
 
 var sidebarLogo = ui.MustParseSVG(sidebarLogoSVG)
+
+// optical size for 22–24px: same idea, cut down to three shapes so it stays crisp
+//
+//go:embed assets/sidebar-logo-mini.svg
+var sidebarLogoMiniSVG []byte
+
+var sidebarLogoMini = ui.MustParseSVG(sidebarLogoMiniSVG)
+
+// the same mark as logo-mark.png, traced to paths: the sidebar draws this so
+// 20–30px keeps the exact shape instead of downscaling a bitmap into mush
+//
+//go:embed assets/logo-mark.svg
+var logoMarkSVGBytes []byte
+
+var logoMarkVector = ui.MustParseSVG(logoMarkSVGBytes)
+
+
+
+// the shipped mark: the vector above stays as a fallback if the PNG fails to decode
+//
+//go:embed assets/logo-mark.png
+var logoMarkPNG []byte
+
+var logoMarkSrc, logoMarkErr = ui.DecodeImage(logoMarkPNG)
+
+func brandSource() ui.ImageSource {
+	if logoMarkErr == nil && logoMarkSrc != nil {
+		return logoMarkSrc
+	}
+	return sidebarLogo
+}
 
 func glassButton(c *ui.Context, label string) ui.Element {
 	p := paletteFor(c)
@@ -374,7 +405,7 @@ func (a *app) sidebarRailBrandButton(c *ui.Context, shortWin bool) ui.Element {
 		if btn.Hovered() {
 			ui.Icon(c.Key("sidebar-toggle-ico"), navIconSidebarExpand).Size(19, 19).TextColor(fg).PassThrough()
 		} else {
-			ui.Image(c, sidebarLogo).Size(22, 22).Fit(ui.Contain).PassThrough()
+			ui.Icon(c, logoMarkVector).Size(26, 26).TextColor(fg).PassThrough()
 		}
 	})
 	return btn
@@ -433,7 +464,18 @@ func (a *app) shell(c *ui.Context) {
 	ui.Themed(c.Key("app-shell"), appDarkTheme(c)).Fill().Background(ui.Transparent).Children(func() {
 		p := paletteFor(c)
 		tb := a.toolbarLayout(c)
-		ui.Box(c).Fill().LinearGradient(p.backdrop).TextColor(p.text).Children(func() {
+		bd := ui.Box(c).Fill().LinearGradient(p.backdrop).TextColor(p.text)
+		// Wall art paints as the backdrop's own background: absolute children
+		// always paint above flow siblings, which would hide the whole UI.
+		if p.wallArt != nil {
+			art, veil, shade := p.wallArt, p.wallVeil, p.wallShade
+			bd.Draw(func(pt *ui.Painter, r ui.Rect) {
+				pt.Image(art, r, ui.Cover)
+				pt.Fill(r, veil, 0)
+				pt.FillGradient(r, shade, 0)
+			})
+		}
+		bd.Children(func() {
 			ui.Row(c).Fill().Padding(10).Gap(10).Children(func() {
 				a.sidebar(c)
 				ui.Column(c.Key("shell-main")).Grow(1).FillHeight().MinWidth(0).Clip().Children(func() {
@@ -580,7 +622,7 @@ func (a *app) sidebar(c *ui.Context) {
 					Shadow(0, 8, 20, 0, p.accent.Alpha(0.34)).
 					InsetShadow(0, 1, 0, 0, ui.RGBA(255, 255, 255, 0.24))
 				tile.Children(func() {
-					ui.Image(c, sidebarLogo).Size(23, 23).Fit(ui.Contain).PassThrough()
+					ui.Icon(c, logoMarkVector).Size(31, 31).TextColor(ui.RGBA(255, 255, 255, 0.97)).PassThrough()
 				})
 				ui.Column(c).Gap(3).PassThrough().Children(func() {
 					ui.Text(c, "电视").FontSize(18).Bold().LetterSpacing(0.6).SingleLine()
@@ -1197,3 +1239,7 @@ func (a *app) linkDialog(c *ui.Context) {
 		})
 	})
 }
+
+
+
+

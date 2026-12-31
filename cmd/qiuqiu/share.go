@@ -554,7 +554,7 @@ func renderShareCardView(c *ui.Context, spec shareCardSpec) {
 						ui.Box(c).Size(22, 22).Radius(5.5).Clip().Shrink(0).
 							Shadow(0, 2, 6, 0, ui.RGBA(0, 0, 0, 0.35)).
 							Children(func() {
-								ui.Image(c, sidebarLogo).Fill().Fit(ui.Contain)
+								ui.Image(c, brandSource()).Fill().Fit(ui.Contain)
 							})
 						ui.Text(c, "电视").FontSize(15.5).Bold().TextColor(ui.RGB(243, 239, 231)).SingleLine()
 						ui.Text(c, "·").FontSize(12).TextColor(ui.RGBA(243, 239, 231, 0.26)).SingleLine()
@@ -592,7 +592,7 @@ func renderShareFallbackPoster(c *ui.Context, title string, dominant color.RGBA)
 	}).Children(func() {
 		ui.Column(c).Fill().Padding(32).Gap(18).AlignItems(ui.Center).Justify(ui.Center).Children(func() {
 			ui.Box(c).Size(52, 52).Radius(13).Clip().Opacity(0.88).Children(func() {
-				ui.Image(c, sidebarLogo).Fill().Fit(ui.Contain)
+				ui.Image(c, brandSource()).Fill().Fit(ui.Contain)
 			})
 			if title != "" {
 				ui.Text(c, title).FontSize(26).Bold().TextColor(ui.RGB(243, 239, 231)).TextAlign(ui.Center)

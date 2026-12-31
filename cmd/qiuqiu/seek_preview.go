@@ -894,16 +894,21 @@ func (a *app) playerSeekBar(c *ui.Context, p mediaPlayer, duration time.Duration
 				return
 			}
 			// Smooth spring thickness/size on hover & drag while keeping X tracking 100% direct.
-			trackH := 4 + 1.5*hoverT
-			knobD := 11 + 1.5*hoverT + 1.5*dragT
+			trackH := 5 + 1.5*hoverT
+			knobD := 12 + 2*hoverT + 1.5*dragT
 			cy := r.Y + r.H/2
 			rail := ui.Rect{X: r.X, Y: cy - trackH/2, W: r.W, H: trackH}
-			pt.Fill(rail, ui.RGBA(255, 255, 255, 0.20), trackH/2)
+			pt.Fill(rail, ui.RGBA(255, 255, 255, 0.15), trackH/2)
 			paintSeekCachedRanges(pt, rail, trackH, duration, cachedRanges, 0.34)
 
 			playedW := r.W * posFrac
 			if playedW > 0 {
-				pt.Fill(ui.Rect{X: r.X, Y: rail.Y, W: playedW, H: trackH}, accent, trackH/2)
+				fill := ui.Rect{X: r.X, Y: rail.Y, W: playedW, H: trackH}
+				pt.Shadow(fill, trackH/2, 0, 0, 10, 0, accent.Alpha(0.34))
+				pt.FillGradient(fill, ui.LinearGradient{Angle: 90, Stops: []ui.GradientStop{
+					{Color: accent, At: 0},
+					{Color: mixRGB(accent, ui.RGB(255, 255, 255), 0.42), At: 1},
+				}}, trackH/2)
 			}
 
 			// Subtle hover range hint without moving the real playback knob.

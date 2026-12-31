@@ -1,6 +1,8 @@
 package main
 
 import (
+	"fmt"
+
 	"github.com/egoist/mygo/ui"
 )
 
@@ -26,9 +28,36 @@ func minF(a, b float32) float32 {
 	return b
 }
 
-// appearanceView is the 外观中心: every skin from the pack, one tap to wear it.
-// The previews are painted from the skin's own tokens, so what you see is what
-// the whole app becomes.
+// appearanceGroup is one type row in 外观中心: a heading, a count and the skins
+// that belong to it. Types are read off the skin tokens themselves, so adding a
+// skin never needs a second registry to keep in sync.
+type appearanceGroup struct {
+	Title string
+	Note  string
+	Items []*skinSpec
+}
+
+func appearanceGroups() []appearanceGroup {
+	photo := appearanceGroup{Title: "图片壁纸", Note: "真实照片作底，玻璃面板浮在其上"}
+	dark := appearanceGroup{Title: "深色", Note: "影院底色，长时间看不累"}
+	light := appearanceGroup{Title: "浅色日光", Note: "白天或亮环境下更清透"}
+	for i := range appSkins {
+		s := &appSkins[i]
+		switch {
+		case s.Art != "":
+			photo.Items = append(photo.Items, s)
+		case s.Light:
+			light.Items = append(light.Items, s)
+		default:
+			dark.Items = append(dark.Items, s)
+		}
+	}
+	return []appearanceGroup{photo, dark, light}
+}
+
+// appearanceView is the 外观中心: every skin from the pack, grouped by type, one
+// tap to wear it. The previews are painted from the skin's own tokens — and its
+// own wallpaper when it has one — so what you see is what the app becomes.
 func (a *app) appearanceView(c *ui.Context) {
 	p := paletteFor(c)
 	stageW, _ := c.Size()
@@ -39,24 +68,48 @@ func (a *app) appearanceView(c *ui.Context) {
 	if cols > 4 {
 		cols = 4
 	}
+	groups := appearanceGroups()
 	ui.Column(c.Key("appearance-page")).Fill().Gap(16).Children(func() {
-		ui.Column(c).Gap(4).Children(func() {
-			ui.Text(c, "APPEARANCE").FontSize(artMicro).Bold().LetterSpacing(2.6).
-				TextColor(p.accentLightText).SingleLine()
-			ui.Text(c, "外观").FontSize(artH1).Bold().LetterSpacing(-0.8).
-				TextShadow(0, 8, 22, ui.RGBA(0, 0, 0, 0.30)).SingleLine()
-			ui.Text(c, "外观中心的皮肤都在这里：布局与操作一行不动，只换配色、圆角与背景。").
-				FontSize(artBody).TextColor(p.textMuted).SingleLine()
+		ui.Row(c).FillWidth().AlignItems(ui.End).Children(func() {
+			ui.Column(c).Gap(4).Grow(1).MinWidth(0).Children(func() {
+				ui.Text(c, "APPEARANCE").FontSize(artMicro).Bold().LetterSpacing(2.6).
+					TextColor(p.accentLightText).SingleLine()
+				ui.Text(c, "外观").FontSize(artH1).Bold().LetterSpacing(-0.8).
+					TextShadow(0, 8, 22, ui.RGBA(0, 0, 0, 0.30)).SingleLine()
+				ui.Text(c, "共三类外观：图片壁纸、深色、浅色日光。布局与操作一行不动，只换配色、圆角与背景。").
+					FontSize(artBody).TextColor(p.textMuted).SingleLine()
+			})
+			statPill(c, fmt.Sprintf("%d 套", len(appSkins)), true)
 		})
-		ui.Scroll(c.Key("appearance-scroll")).Fill().Gap(14).ScrollbarStyle(scrollbarStyle(p)).Children(func() {
-			for start := 0; start < len(appSkins); start += cols {
-				end := start + cols
-				if end > len(appSkins) {
-					end = len(appSkins)
+		ui.Scroll(c.Key("appearance-scroll")).Fill().Gap(22).ScrollbarStyle(scrollbarStyle(p)).Children(func() {
+			for _, g := range groups {
+				if len(g.Items) == 0 {
+					continue
 				}
-				ui.Row(c).FillWidth().Gap(14).AlignItems(ui.Start).Children(func() {
-					for i := start; i < end; i++ {
-						a.appearanceTile(c, p, &appSkins[i])
+				g := g
+				ui.Column(c.Key("skin-group-"+g.Title)).FillWidth().Gap(10).Children(func() {
+					ui.Row(c).FillWidth().AlignItems(ui.End).Children(func() {
+						ui.Column(c).Gap(2).Grow(1).MinWidth(0).Children(func() {
+							ui.Row(c).Gap(8).AlignItems(ui.Center).Children(func() {
+								ui.Box(c).Size(3, 16).Radius(2).Background(p.accent).PassThrough()
+								ui.Text(c, g.Title).FontSize(15).Bold().TextColor(p.text).SingleLine()
+								ui.Text(c, fmt.Sprintf("%d", len(g.Items))).FontSize(11).Bold().
+									TextColor(p.accentText).Padding(1, 7).Radius(999).
+									Background(p.accent).SingleLine()
+							})
+							ui.Text(c, g.Note).FontSize(11.5).TextColor(p.textFaint).SingleLine()
+						})
+					})
+					for start := 0; start < len(g.Items); start += cols {
+						end := start + cols
+						if end > len(g.Items) {
+							end = len(g.Items)
+						}
+						ui.Row(c).FillWidth().Gap(14).AlignItems(ui.Start).Children(func() {
+							for i := start; i < end; i++ {
+								a.appearanceTile(c, p, g.Items[i])
+							}
+						})
 					}
 				})
 			}
@@ -97,6 +150,12 @@ func (a *app) appearanceTile(c *ui.Context, p appPalette, s *skinSpec) {
 		preview := ui.Box(c).FillWidth().Height(94).Radius(10).Clip().
 			LinearGradient(sp.backdrop).PassThrough()
 		preview.Children(func() {
+			if sp.wallArt != nil {
+				ui.Box(c).Absolute().Top(0).Left(0).Right(0).Bottom(0).Clip().Children(func() {
+					ui.Image(c, sp.wallArt).Fill().Fit(ui.Cover).Cache().PassThrough()
+					ui.Box(c).Fill().Background(sp.wallVeil).PassThrough()
+				})
+			}
 			// Two accent dots and a sample card, so the palette reads at a glance.
 			ui.Box(c).Absolute().Left(12).Top(12).Size(9, 9).Radius(9).Background(sp.accent).PassThrough()
 			ui.Box(c).Absolute().Left(27).Top(12).Size(9, 9).Radius(9).Background(sp.gold).PassThrough()

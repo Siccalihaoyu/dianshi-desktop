@@ -19,6 +19,12 @@ type appPalette struct {
 	paneBg ui.Color
 
 	backdrop         ui.LinearGradient
+	// wallArt is the skin's photographic wallpaper, nil for gradient skins.
+	// wallVeil is the scrim laid over the photo and wallShade the vertical
+	// darkening toward the bottom, so a picture never eats the text.
+	wallArt   ui.ImageSource
+	wallVeil  ui.Color
+	wallShade ui.LinearGradient
 	sidebarBg        ui.Color
 	sidebarBorder    ui.Color
 	surface          ui.Color

@@ -50,7 +50,7 @@ var (
 
 const (
 	playerOverlayIdle            = 3 * time.Second
-	playerFloatingRadius float32 = 22
+	playerFloatingRadius float32 = 24
 )
 
 func stylePlayerFloatingSurface(c *ui.Context, el ui.Element) ui.Element {
@@ -260,14 +260,14 @@ func computePlayerStageLayout(
 	}
 
 	compactDock := winW <= 700 || tightV
-	estDockH := float32(80)
+	estDockH := float32(104)
 	if compactDock {
-		estDockH = 72
+		estDockH = 74
 	}
 	if hasDanmakuCurve {
 		estDockH += 18
 	}
-	dockW := min(max(float32(160), winW-2*outer), float32(920))
+	dockW := min(max(float32(160), winW-2*outer), float32(1000))
 	dockX := float32(math.Round(float64((winW - dockW) / 2)))
 	dock := ui.Rect{
 		X: dockX,
@@ -620,16 +620,16 @@ func playerBarDivider(c *ui.Context) {
 }
 
 func playerIconButton(c *ui.Context, key string, icon *ui.SVG, size float32, label, tooltip string, active, disabled bool) ui.Element {
-	btn := ui.ButtonBase(c.Key(key)).Size(34, 34).Radius(10).Center().
+	btn := ui.ButtonBase(c.Key(key)).Size(34, 34).Radius(999).Center().
 		Cursor(ui.CursorPointer).Label(label).Tooltip(tooltip).Disabled(disabled)
 	bg := ui.Transparent
 	fg := playerText
 	if disabled {
 		fg = ui.RGBA(248, 249, 255, 0.32)
 	} else if active {
-		bg = ui.RGBA(255, 255, 255, 0.14)
+		bg = ui.RGBA(255, 255, 255, 0.18)
 	} else if btn.Hovered() {
-		bg = ui.RGBA(255, 255, 255, 0.12)
+		bg = ui.RGBA(255, 255, 255, 0.15)
 	}
 	btn.Background(btn.AnimateColor("picon-bg", bg, animColor))
 	animFg := btn.AnimateColor("picon-fg", fg, animColor)
@@ -1162,9 +1162,9 @@ func (a *app) resolutionBadgeButton(c *ui.Context, w, h int) {
 		border = ui.RGBA(255, 255, 255, 0.24)
 		bold = true
 	case resTier1080P:
-		fg = ui.RGBA(248, 249, 255, 0.80)
-		bg = ui.RGBA(255, 255, 255, 0.05)
-		border = ui.RGBA(255, 255, 255, 0.20)
+		fg = ui.RGBA(248, 249, 255, 0.94)
+		bg = ui.RGBA(255, 255, 255, 0.10)
+		border = ui.RGBA(255, 255, 255, 0.26)
 	case resTier720P:
 		fg = ui.RGBA(248, 249, 255, 0.64)
 		bg = ui.Transparent
@@ -1182,15 +1182,15 @@ func (a *app) resolutionBadgeButton(c *ui.Context, w, h int) {
 		border = playerCoralBorder
 	}
 	tip := fmt.Sprintf("真实画面 %d×%d · 点击查看播放信息 (I)", w, h)
-	btn := ui.ButtonBase(c.Key("res-badge")).Padding(2, 6).Radius(5).Center().
+	btn := ui.ButtonBase(c.Key("res-badge")).Padding(3, 8).Radius(7).Center().
 		Cursor(ui.CursorPointer).Label("视频分辨率").Tooltip(tip)
 	if btn.Hovered() {
-		bg = ui.RGBA(255, 255, 255, 0.16)
+		bg = ui.RGBA(255, 255, 255, 0.20)
 	}
 	animFg := animateButtonChrome(btn, "res", bg, border, fg)
 	applyPressPose(btn)
 	btn.Children(func() {
-		t := ui.Text(c, label).FontSize(10).TextColor(animFg).SingleLine().ContentTransition(ctReplace).PassThrough()
+		t := ui.Text(c, label).FontSize(10.5).TextColor(animFg).SingleLine().ContentTransition(ctReplace).PassThrough()
 		if bold {
 			t.Bold()
 		}
@@ -1201,19 +1201,19 @@ func (a *app) resolutionBadgeButton(c *ui.Context, w, h int) {
 }
 
 func (a *app) playerControls(c *ui.Context, p mediaPlayer, hasEpisodes, compact bool, dockRect *ui.Rect, dockBottom float32) {
-	padY, padX := float32(9), float32(14)
-	colGap := float32(5)
-	transportGap := float32(4)
-	iconBtnSize := float32(32)
-	playBtnSize := float32(34)
-	volWidth := float32(72)
+	padY, padX := float32(13), float32(18)
+	colGap := float32(9)
+	transportGap := float32(6)
+	iconBtnSize := float32(34)
+	playBtnSize := float32(44)
+	volWidth := float32(88)
 	if compact {
-		padY, padX = 6, 10
-		colGap = 4
-		transportGap = 2
+		padY, padX = 7, 11
+		colGap = 5
+		transportGap = 3
 		iconBtnSize = 28
-		playBtnSize = 30
-		volWidth = 34
+		playBtnSize = 34
+		volWidth = 44
 	}
 
 	buildDockBody := func() {
@@ -1235,13 +1235,13 @@ func (a *app) playerControls(c *ui.Context, p mediaPlayer, hasEpisodes, compact 
 						clockW = 54
 					}
 					ui.Row(c).Width(clockW).Height(20).Justify(ui.End).AlignItems(ui.Center).Shrink(0).Children(func() {
-						ui.Text(c, playerClock(p.Position())).FontSize(12).FontFeatures("tnum").
-							TextColor(ui.RGBA(248, 249, 255, 0.88)).SingleLine().ContentTransition(ctNumeric)
+						ui.Text(c, playerClock(p.Position())).FontSize(12.5).FontFeatures("tnum").
+							TextColor(ui.RGBA(250, 251, 255, 0.96)).SingleLine().ContentTransition(ctNumeric)
 					})
 					a.playerSeekBar(c, p, duration)
 					ui.Row(c).Height(20).AlignItems(ui.Center).Shrink(0).Children(func() {
-						ui.Text(c, playerClock(duration)).FontSize(12).FontFeatures("tnum").
-							TextColor(ui.RGBA(248, 249, 255, 0.78)).SingleLine().ContentTransition(ctNumeric)
+						ui.Text(c, playerClock(duration)).FontSize(12.5).FontFeatures("tnum").
+							TextColor(ui.RGBA(248, 249, 255, 0.60)).SingleLine().ContentTransition(ctNumeric)
 					})
 				default:
 					ui.Spacer(c)
@@ -1318,17 +1318,21 @@ func (a *app) playerControls(c *ui.Context, p mediaPlayer, hasEpisodes, compact 
 			}
 			playBtn := ui.ButtonBase(c.Key("player-play-toggle")).Size(playBtnSize, playBtnSize).Radius(playBtnSize / 2).Center().
 				Cursor(ui.CursorPointer).Label(playLabel).Tooltip(playTip)
-			playBg := ui.RGBA(255, 255, 255, 0.16)
-			playBd := ui.RGBA(255, 255, 255, 0.14)
+			// The transport key is the one solid, near-white object in the dock:
+			// maximum contrast against the glass, a faint accent bloom under it.
+			playBg := ui.RGBA(250, 250, 253, 0.94)
+			playBd := ui.RGBA(255, 255, 255, 0.86)
 			if playBtn.Hovered() {
-				playBg = ui.RGBA(255, 255, 255, 0.26)
-				playBd = ui.RGBA(255, 255, 255, 0.26)
+				playBg = ui.RGB(255, 255, 255)
+				playBd = ui.RGBA(255, 255, 255, 1)
 			}
-			playBtn.Background(playBtn.AnimateColor("play-bg", playBg, animColor)).
+			playBtn.Shadow(0, 6, 18, -4, ui.RGBA(0, 0, 0, 0.42)).
+				InsetShadow(0, 1, 0, 0, ui.RGBA(255, 255, 255, 0.60)).
+				Background(playBtn.AnimateColor("play-bg", playBg, animColor)).
 				Border(1, playBtn.AnimateColor("play-bd", playBd, animColor))
 			applyPressPose(playBtn)
 			playBtn.Children(func() {
-				ui.Icon(c, playIcon).Size(16, 16).TextColor(playerText).ContentTransition(ctIcon).PassThrough()
+				ui.Icon(c, playIcon).Size(18, 18).TextColor(playerInk).ContentTransition(ctIcon).PassThrough()
 			})
 			if playBtn.Clicked() {
 				togglePlayback(p)
@@ -1433,7 +1437,7 @@ func (a *app) playerControls(c *ui.Context, p mediaPlayer, hasEpisodes, compact 
 	}
 	ui.Row(c).Key("hud-bottom").Absolute().Left(18).Right(18).Bottom(bottom).Justify(ui.Center).
 		Transition(transHUDBottom).Children(func() {
-		dock := stylePlayerFloatingSurface(c, ui.Column(c).FillWidth().MaxWidth(920).
+		dock := stylePlayerFloatingSurface(c, ui.Column(c).FillWidth().MaxWidth(1000).
 			Padding(padY, padX).Gap(colGap).Label("播放控制条"))
 		dock.Children(buildDockBody)
 	})

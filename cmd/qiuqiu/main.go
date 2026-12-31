@@ -222,6 +222,7 @@ type app struct {
 	autoNextCanceled    bool
 	muted               bool
 	savedVolume         float64
+	splash              launchSplashState
 	episodeEnd          playbackEnd
 	playerExtra         playerExtraState
 	marquee             hoverMarqueeState
@@ -266,6 +267,7 @@ func (a *app) view(c *ui.Context) {
 		}
 		a.shellWithBar(c, transTabPage)
 	})
+	a.launchSplash(c)
 }
 
 // shellWithBar paints the browser; the now-playing strip is drawn by the shell
