@@ -495,6 +495,47 @@ func (a *app) applyLivePlaylist(index int, channels []iptv.Channel, epgURL strin
 			a.queueChannelThumbs(tv, 420)
 		}
 	}(channels, !a.live.radioOnly)
+	a.warmLivePlaybackConnections(channels)
+}
+
+// warmLivePlaybackConnections pre-opens upstream connections for the hosts
+// behind the channels now on screen, so pressing play does not wait for a cold
+// TLS handshake to catvod's Cloudflare edges.
+func (a *app) warmLivePlaybackConnections(channels []iptv.Channel) {
+	if len(channels) == 0 || a.live.radioOnly {
+		return
+	}
+	p, err := a.ensureProxy()
+	if err != nil || p == nil {
+		return
+	}
+	seenHost := map[string]bool{}
+	targets := make([]string, 0, 12)
+	for _, ch := range channels {
+		if len(targets) >= 12 {
+			break
+		}
+		if isRadioChannel(ch) {
+			continue
+		}
+		for _, s := range ch.Streams {
+			u := iptv.UnwrapCatvodStreamURL(strings.TrimSpace(s.URL))
+			parsed, perr := url.Parse(u)
+			if perr != nil || parsed.Host == "" || (parsed.Scheme != "http" && parsed.Scheme != "https") {
+				continue
+			}
+			host := strings.ToLower(parsed.Host)
+			if seenHost[host] {
+				break
+			}
+			seenHost[host] = true
+			targets = append(targets, u)
+			break
+		}
+	}
+	if len(targets) > 0 {
+		p.WarmHosts(targets)
+	}
 }
 
 // liveDisplayIndices keeps the wall in station order (CCTV1 → CCTV17, then
