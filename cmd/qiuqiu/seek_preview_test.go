@@ -11,7 +11,6 @@ import (
 	"testing"
 	"time"
 
-	mpvplayer "github.com/arixbit/mygo-player"
 	"github.com/arixbit/qiuqiu-desktop/internal/catalog"
 	"github.com/arixbit/qiuqiu-desktop/internal/danmaku"
 	"github.com/arixbit/qiuqiu-desktop/internal/iptv"
@@ -1155,7 +1154,7 @@ func TestSeekHoverPreviewRemoteStartsAsTimePillThenExpandsOnFrame(t *testing.T) 
 
 func TestNormalizedSeekCachedSpans(t *testing.T) {
 	dur := 100 * time.Second
-	spans := normalizedSeekCachedSpans([]mpvplayer.CacheRange{
+	spans := normalizedSeekCachedSpans([]cacheRange{
 		{Start: -10 * time.Second, End: 25 * time.Second},
 		{Start: 40 * time.Second, End: 40 * time.Second}, // empty, ignored
 		{Start: 70 * time.Second, End: 60 * time.Second}, // inverted, ignored
@@ -1167,7 +1166,9 @@ func TestNormalizedSeekCachedSpans(t *testing.T) {
 	if spans[0] != [2]float32{0, 0.25} || spans[1] != [2]float32{0.8, 1} {
 		t.Fatalf("spans = %v, want [[0 0.25] [0.8 1]]", spans)
 	}
-	if got := normalizedSeekCachedSpans([]mpvplayer.CacheRange{{Start: 0, End: time.Second}}, 0); got != nil {
+	if got := normalizedSeekCachedSpans([]cacheRange{{Start: 0, End: time.Second}}, 0); got != nil {
 		t.Fatalf("zero duration should return nil, got %v", got)
 	}
 }
+
+

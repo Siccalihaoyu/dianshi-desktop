@@ -6,7 +6,6 @@ import (
 	"testing"
 	"time"
 
-	mpvplayer "github.com/arixbit/mygo-player"
 	"github.com/egoist/mygo/ui"
 )
 
@@ -207,9 +206,9 @@ func TestDropMKVWithCompanionSubtitlePassesSubtitlesToMPV(t *testing.T) {
 		t.Skip("mygo-player MKV support requires macOS or Windows amd64/arm64")
 	}
 	var gotTarget string
-	var gotOpts mpvplayer.OpenOptions
+	var gotOpts mediaOpenOptions
 	a := &app{
-		openMPV: func(target string, opts mpvplayer.OpenOptions) (mediaPlayer, error) {
+		openMPV: func(target string, opts mediaOpenOptions) (mediaPlayer, error) {
 			gotTarget, gotOpts = target, opts
 			return newFakeTrackPlayer(t), nil
 		},
@@ -318,3 +317,5 @@ func TestMPVOptionsDisableConflictingV06Defaults(t *testing.T) {
 		t.Fatalf("local preview should not disable hr-seek: %v", localPreview.ExtraOptions)
 	}
 }
+
+

@@ -12,7 +12,6 @@ import (
 	"testing"
 	"time"
 
-	mpvplayer "github.com/arixbit/mygo-player"
 	"github.com/arixbit/qiuqiu-desktop/internal/iptv"
 	"github.com/egoist/mygo/ui"
 	"github.com/egoist/mygo/ui/netimage"
@@ -507,7 +506,7 @@ func TestLiveCatchupDoesNotJumpBackToLiveAndSupportsSeekSpeedAndMiniBar(t *testi
 		a := &app{nav: []routeKind{routeLive}}
 		a.live.nowFn = func() time.Time { return now }
 		a.live.channels = []iptv.Channel{ch}
-		a.openMPV = func(string, mpvplayer.OpenOptions) (mediaPlayer, error) {
+		a.openMPV = func(string, mediaOpenOptions) (mediaPlayer, error) {
 			opened++
 			vp, err := ui.NewVideoPlayer(&stillVideo{})
 			if err != nil {
@@ -542,7 +541,7 @@ func TestLiveCatchupDoesNotJumpBackToLiveAndSupportsSeekSpeedAndMiniBar(t *testi
 		a := &app{nav: []routeKind{routeLive}}
 		a.live.nowFn = func() time.Time { return now }
 		a.live.channels = []iptv.Channel{ch}
-		a.openMPV = func(string, mpvplayer.OpenOptions) (mediaPlayer, error) {
+		a.openMPV = func(string, mediaOpenOptions) (mediaPlayer, error) {
 			opened++
 			vp, err := ui.NewVideoPlayer(&stillVideo{})
 			if err != nil {
@@ -697,3 +696,5 @@ func TestSingleChannelLiveSourceOpensEPGPanel(t *testing.T) {
 		t.Fatalf("single-channel live without EPG unexpectedly showed channel toggle: %v", tt.Texts())
 	}
 }
+
+

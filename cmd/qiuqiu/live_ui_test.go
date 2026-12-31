@@ -10,7 +10,6 @@ import (
 	"testing"
 	"time"
 
-	mpvplayer "github.com/arixbit/mygo-player"
 	"github.com/arixbit/qiuqiu-desktop/internal/catalog"
 	"github.com/arixbit/qiuqiu-desktop/internal/iptv"
 	"github.com/egoist/mygo/ui"
@@ -264,9 +263,9 @@ func TestLiveSupportsRTSPAndRTMPWithMPVHeaders(t *testing.T) {
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			var gotTarget string
-			var gotOpts mpvplayer.OpenOptions
+			var gotOpts mediaOpenOptions
 			a := &app{
-				openMPV: func(target string, opts mpvplayer.OpenOptions) (mediaPlayer, error) {
+				openMPV: func(target string, opts mediaOpenOptions) (mediaPlayer, error) {
 					gotTarget, gotOpts = target, opts
 					vp, err := ui.NewVideoPlayer(&stillVideo{})
 					if err != nil {
@@ -299,7 +298,7 @@ func TestLiveSupportsRTSPAndRTMPWithMPVHeaders(t *testing.T) {
 
 	// Unsupported protocols (e.g. udp://) are still rejected cleanly.
 	a := &app{
-		openMPV: func(string, mpvplayer.OpenOptions) (mediaPlayer, error) {
+		openMPV: func(string, mediaOpenOptions) (mediaPlayer, error) {
 			t.Fatal("unsupported udp:// stream should not invoke openMPV")
 			return nil, nil
 		},
@@ -378,3 +377,5 @@ func TestLiveHeaderConditionalSearchAndTwoColumnCards(t *testing.T) {
 		t.Fatalf("channel search field did not appear for 21 channels: %v", tt.Texts())
 	}
 }
+
+

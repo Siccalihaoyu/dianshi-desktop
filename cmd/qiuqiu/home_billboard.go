@@ -16,6 +16,23 @@ func (a *app) homeBillboard(c *ui.Context, kind douban.Kind, subjects []douban.S
 		return
 	}
 	p := paletteFor(c)
+	// Light skins paint a pale page, so the slate is built the same way: a
+	// daylight veil over the art instead of a night one. Without that switch the
+	// skin's dark text would sit on a dark hero and disappear.
+	light := activeSkin != nil && activeSkin.Light
+	veil, edge := ui.RGBA(7, 6, 13, 0.58), ui.RGBA(255, 255, 255, 0.11)
+	shadeTop, shadeMid, shadeEnd := ui.RGBA(8, 7, 14, 0.95), ui.RGBA(9, 8, 16, 0.74), ui.RGBA(8, 7, 14, 0.10)
+	meltMid, meltEnd := ui.RGBA(8, 7, 14, 0.55), ui.RGBA(7, 6, 12, 0.92)
+	ring, titleShadow, posterShadow := ui.RGBA(255, 255, 255, 0.26), ui.RGBA(0, 0, 0, 0.46), ui.RGBA(0, 0, 0, 0.66)
+	chartShadow := ui.RGBA(0, 0, 0, 0.22)
+	if light {
+		veil, edge = ui.RGBA(255, 255, 255, 0.72), ui.RGBA(0, 0, 0, 0.08)
+		shadeTop, shadeMid, shadeEnd = ui.RGBA(255, 255, 255, 0.94), ui.RGBA(255, 255, 255, 0.66), ui.RGBA(255, 255, 255, 0.12)
+		meltMid, meltEnd = ui.RGBA(255, 255, 255, 0.60), ui.RGBA(252, 252, 254, 0.94)
+		ring, titleShadow, posterShadow = ui.RGBA(0, 0, 0, 0.10), ui.RGBA(255, 255, 255, 0.72), ui.RGBA(0, 0, 0, 0.22)
+		chartShadow = ui.RGBA(0, 0, 0, 0.05)
+		_ = chartShadow
+	}
 	idx := a.homeHeroIdx
 	if idx < 0 {
 		idx = -idx
@@ -25,7 +42,7 @@ func (a *app) homeBillboard(c *ui.Context, kind douban.Kind, subjects []douban.S
 	src := a.poster(c, subject.Cover)
 
 	hero := ui.Box(c.Key("home-billboard")).FillWidth().Height(348).Radius(30).Clip().
-		Background(p.cardPlaceholder).Border(1, ui.RGBA(255, 255, 255, 0.11)).
+		Background(p.cardPlaceholder).Border(1, edge).
 		Shadow(0, 16, 34, 0, ui.RGBA(0, 0, 0, 0.36))
 	hero.Children(func() {
 		// Key art as an atmospheric backdrop: heavily blurred and dimmed so it
@@ -36,7 +53,7 @@ func (a *app) homeBillboard(c *ui.Context, kind douban.Kind, subjects []douban.S
 			})
 		}
 		ui.Box(c.Key("billboard-dim")).Absolute().Top(0).Left(0).Right(0).Bottom(0).
-			Background(ui.RGBA(7, 6, 13, 0.58)).PassThrough()
+			Background(veil).PassThrough()
 		// A violet-to-mint aurora washes over the art so the panel carries the
 		// house colour instead of whatever the poster happens to be.
 		ui.Box(c.Key("billboard-aurora")).Absolute().Top(0).Left(0).Right(0).Bottom(0).LinearGradient(ui.LinearGradient{
@@ -51,9 +68,9 @@ func (a *app) homeBillboard(c *ui.Context, kind douban.Kind, subjects []douban.S
 		ui.Box(c.Key("billboard-shade")).Absolute().Top(0).Left(0).Right(0).Bottom(0).LinearGradient(ui.LinearGradient{
 			Angle: 22,
 			Stops: []ui.GradientStop{
-				{Color: ui.RGBA(8, 7, 14, 0.95), At: 0},
-				{Color: ui.RGBA(9, 8, 16, 0.74), At: 0.46},
-				{Color: ui.RGBA(8, 7, 14, 0.10), At: 1},
+				{Color: shadeTop, At: 0},
+				{Color: shadeMid, At: 0.46},
+				{Color: shadeEnd, At: 1},
 			},
 		}).PassThrough()
 		// A hairline of light on the top edge, the way a milled glass panel
@@ -61,16 +78,16 @@ func (a *app) homeBillboard(c *ui.Context, kind douban.Kind, subjects []douban.S
 		ui.Box(c.Key("billboard-rim")).Absolute().Top(0).Left(0).Right(0).Height(1).
 			LinearGradient(ui.LinearGradient{Angle: 90, Stops: []ui.GradientStop{
 				{Color: ui.RGBA(255, 255, 255, 0), At: 0},
-				{Color: ui.RGBA(255, 255, 255, 0.26), At: 0.32},
+				{Color: ring, At: 0.32},
 				{Color: ui.RGBA(255, 255, 255, 0.06), At: 1},
 			}}).PassThrough()
 		// The bottom of the slate dissolves into the page, so the panel floats as
 		// light rather than sitting on the canvas as a slab.
 		ui.Box(c.Key("billboard-melt")).Absolute().Left(0).Right(0).Bottom(0).Height(64).
 			LinearGradient(ui.LinearGradient{Angle: 180, Stops: []ui.GradientStop{
-				{Color: ui.RGBA(8, 7, 14, 0), At: 0},
-				{Color: ui.RGBA(8, 7, 14, 0.55), At: 0.6},
-				{Color: ui.RGBA(7, 6, 12, 0.92), At: 1},
+				{Color: ui.RGBA(255, 255, 255, 0), At: 0},
+				{Color: meltMid, At: 0.6},
+				{Color: meltEnd, At: 1},
 			}}).PassThrough()
 		ui.Row(c.Key("billboard-body")).Absolute().Top(0).Left(0).Right(0).Bottom(0).
 			Padding(34, 36, 34, 36).Gap(30).AlignItems(ui.Center).Children(func() {
@@ -96,7 +113,7 @@ func (a *app) homeBillboard(c *ui.Context, kind douban.Kind, subjects []douban.S
 					}
 				})
 				ui.Text(c, subject.Title).FontSize(artDisplay).Bold().LetterSpacing(-1.4).
-					TextShadow(0, 12, 30, ui.RGBA(0, 0, 0, 0.46)).SingleLine()
+					TextShadow(0, 12, 30, titleShadow).SingleLine()
 				meta := subject.Episodes
 				if meta == "" {
 					meta = fmt.Sprintf("%s · 在榜 %d 部", label, len(subjects))
@@ -131,13 +148,15 @@ func (a *app) homeBillboard(c *ui.Context, kind douban.Kind, subjects []douban.S
 						}
 					}
 				})
-				chart.Shadow(0, 18, 40, 0, ui.RGBA(0, 0, 0, 0.22))
+				if !light {
+					chart.Shadow(0, 18, 40, 0, chartShadow)
+				}
 			}
 			// Poster: hairline ring, inner highlight and a violet bloom so the art
 			// lifts off the slate.
 			posterBox := ui.Box(c).Size(192, 288).Radius(24).Clip().Shrink(0).
 				Background(p.cardPlaceholder).Border(1, ui.RGBA(255, 255, 255, 0.16)).
-				Shadow(0, 34, 64, 0, ui.RGBA(0, 0, 0, 0.66)).
+				Shadow(0, 34, 64, 0, posterShadow).
 				Shadow(0, 20, 46, 0, p.accent.Alpha(0.24)).
 				InsetShadow(0, 1, 0, 0, ui.RGBA(255, 255, 255, 0.10))
 			posterBox.Children(func() {

@@ -15,7 +15,6 @@ import (
 	"testing"
 	"time"
 
-	mpvplayer "github.com/arixbit/mygo-player"
 	"github.com/arixbit/qiuqiu-desktop/internal/webdav"
 	"github.com/egoist/mygo/ui"
 )
@@ -83,7 +82,7 @@ func TestWebDAVBrowseIndexAndPlayback(t *testing.T) {
 	a := &app{nav: []routeKind{routeSources}, sourcesTab: 2}
 	defer a.close()
 	a.webdav.path = filepath.Join(t.TempDir(), "webdav.json")
-	a.openMPV = func(raw string, _ mpvplayer.OpenOptions) (mediaPlayer, error) {
+	a.openMPV = func(raw string, _ mediaOpenOptions) (mediaPlayer, error) {
 		opened = raw
 		return &unknownSizeMediaPlayer{}, nil
 	}
@@ -231,3 +230,5 @@ func TestWebDAVScanSkipsFailedChildren(t *testing.T) {
 		t.Fatalf("canceled scan = %+v, err=%v", index, err)
 	}
 }
+
+

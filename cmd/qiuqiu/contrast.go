@@ -14,8 +14,9 @@ import (
 // the surfaces it can land on (WCAG 2.x contrast ratio).
 
 const (
-	contrastText  = 4.6 // body text and anything that carries meaning
-	contrastLarge = 3.1 // faint captions, icons, big display numbers
+	contrastText  = 5.0 // body text and anything that carries meaning
+	contrastBody  = 4.8 // secondary text: readable, still one step below the body
+	contrastLarge = 3.6 // faint captions, icons, big display numbers
 	contrastMark  = 3.0 // accent marks and controls (WCAG non-text minimum)
 )
 
@@ -85,13 +86,27 @@ func mixRGB(c, o ui.Color, t float32) ui.Color {
 // just far enough that it clears want on every background. If no nudge can
 // reach want it returns the closest attempt instead of an unreadable colour.
 func readable(c ui.Color, bgs []ui.Color, want float64) ui.Color {
+	return readableVia(c, nil, bgs, want)
+}
+
+// readableVia is readable, but it first tries to reach the floor by moving the
+// colour toward `via` — normally the palette's body text colour, which always
+// sits on the far side of the background. Keeping the nudge on that axis means
+// a skin's tinted grey brightens into its own blue-grey rather than turning
+// neutral white, so contrast improves without the skin losing its character.
+func readableVia(c ui.Color, via *ui.Color, bgs []ui.Color, want float64) ui.Color {
 	if worstOn(c, bgs) >= want {
 		return c
 	}
 	best, bestR := c, worstOn(c, bgs)
-	for i := 1; i <= 20; i++ {
-		t := float32(i) / 20
-		for _, target := range []ui.Color{ui.RGB(255, 255, 255), ui.RGB(0, 0, 0)} {
+	targets := make([]ui.Color, 0, 3)
+	if via != nil {
+		targets = append(targets, *via)
+	}
+	targets = append(targets, ui.RGB(255, 255, 255), ui.RGB(0, 0, 0))
+	for i := 1; i <= 24; i++ {
+		t := float32(i) / 24
+		for _, target := range targets {
 			cand := mixRGB(c, target, t)
 			if r := worstOn(cand, bgs); r >= want {
 				return cand
@@ -143,54 +158,194 @@ func accentPair(fill, ink ui.Color, under, bgs []ui.Color) (ui.Color, ui.Color) 
 	return bestF, bestK
 }
 
+// distinctFrom keeps a secondary token visually below the body colour. A guard
+// that only chases contrast will happily push muted grey up to the body white,
+// which is how "readable" turns into a screen of one flat colour. The token is
+// walked toward the background side as far as the contrast floor allows, so the
+// hierarchy comes back without ever dropping under the floor.
+func distinctFrom(tok, body ui.Color, bgs []ui.Color, want float64) ui.Color {
+	const separation = 1.3
+	bg := bgs[0]
+	sep := func(c ui.Color) float64 {
+		return contrastRatio(relLuminance(seenOver(c, bg)), relLuminance(seenOver(body, bg)))
+	}
+	if sep(tok) >= separation {
+		return tok
+	}
+	dir := ui.RGB(0, 0, 0)
+	if relLuminance(seenOver(body, bg)) < 0.35 {
+		dir = ui.RGB(255, 255, 255)
+	}
+	best := tok
+	for i := 1; i <= 30; i++ {
+		cand := mixRGB(tok, dir, float32(i)/30)
+		if worstOn(cand, bgs) < want {
+			break
+		}
+		best = cand
+		if sep(cand) >= separation {
+			return cand
+		}
+	}
+	return best
+}
+
+// shield renders a panel fill deep (or light) enough that ink clears want on it
+// over every wallpaper stop; with no stops it is measured on its own, which is
+// the case for the opaque pane. Only the channel distance grows, so the fill
+// keeps its hue and its translucency.
+func shield(tok, ink ui.Color, stops []ui.Color, want float64, away ui.Color) ui.Color {
+	return shieldUpTo(tok, ink, stops, want, away, 1)
+}
+
+// shieldUpTo is shield with a ceiling on how far the fill may travel toward the
+// away colour, so a panel can be deepened without ever turning into a hole.
+func shieldUpTo(tok, ink ui.Color, stops []ui.Color, want float64, away ui.Color, maxT float32) ui.Color {
+	bgs := stops
+	if len(bgs) == 0 {
+		bgs = []ui.Color{tok}
+	}
+	fits := func(c ui.Color) bool {
+		for _, bg := range bgs {
+			if contrastOn(ink, c.Over(bg)) < want {
+				return false
+			}
+		}
+		return true
+	}
+	if fits(tok) {
+		return tok
+	}
+	steps := 25
+	for i := 1; i <= steps; i++ {
+		t := float32(i) / float32(steps) * maxT
+		cand := mixRGB(tok, away, t)
+		if fits(cand) {
+			return cand
+		}
+	}
+	return mixRGB(tok, away, maxT)
+}
+
+// surfaceSet is every opaque colour a text token can physically land on for the
+// palette as it is actually painted: the wallpaper stops, each glass panel and
+// translucent control composited over every stop and over the solid pane, and
+// the solid panes themselves. Guarding against a narrower list is exactly how a
+// token ends up readable in the test but washed out on screen.
+func surfaceSet(p *appPalette) []ui.Color {
+	out := make([]ui.Color, 0, 16+12*len(p.backdrop.Stops))
+	out = append(out, p.paneBg, p.cardPlaceholder, p.paneMat.Tint.Over(p.paneBg),
+		p.surface.Over(p.paneBg), p.surfaceCardHover.Over(p.paneBg),
+		p.surfaceMat.Tint.Over(p.paneBg), p.dialogMat.Tint.Over(p.paneBg),
+		p.controlBg.Over(p.paneBg), p.surfaceSubtle.Over(p.paneBg))
+	for _, st := range p.backdrop.Stops {
+		c := st.Color
+		out = append(out, c,
+			p.surface.Over(c), p.surfaceCardHover.Over(c), p.surfaceInner.Over(c),
+			p.sidebarBg.Over(c), p.controlBg.Over(c), p.surfaceSubtle.Over(c),
+			p.surfaceMat.Tint.Over(c), p.surfaceHoverMat.Tint.Over(c),
+			p.searchMat.Tint.Over(c), p.paneMat.Tint.Over(c))
+	}
+	return out
+}
+
+// withPillFills extends a surface set with the translucent accent / gold pill
+// fills laid over each of those surfaces, because pill text sits on top of them.
+func withPillFills(p *appPalette, bgs []ui.Color) []ui.Color {
+	out := make([]ui.Color, 0, len(bgs)*3)
+	for _, bg := range bgs {
+		out = append(out, p.accentPillBg.Over(bg), p.chipSelectedBg.Over(bg), p.goldSoft.Over(bg))
+	}
+	return out
+}
+
 // guardSkinContrast runs at the end of applySkin: it normalises the wallpaper
 // so headings drawn straight on the backdrop stay readable, then re-derives
-// the text, accent and status tokens so none of them sinks into its panel.
+// the text, accent and status tokens so none of them sinks into its surface.
 func guardSkinContrast(p *appPalette, light bool) {
-	// 1. Wallpaper stops must stay on the far side of the text colour: a dark
-	//    skin keeps its wallpaper dark, a light skin keeps it light.
+	// 1. Wallpaper stops must stay on the far side of the text colours: a dark
+	//    skin keeps its wallpaper dark, a light skin keeps it light. Body text and
+	//    the secondary grey are both checked here, because a saturated gradient
+	//    that is bright enough to swallow the greys is exactly how "font and
+	//    background look the same" happens on the vivid skins.
 	if len(p.backdrop.Stops) > 0 {
 		away := ui.RGB(0, 0, 0)
 		if light {
 			away = ui.RGB(255, 255, 255)
 		}
+		inks := []struct {
+			c    ui.Color
+			want float64
+		}{{p.text, contrastText}, {p.textMuted, contrastBody}}
 		for i := range p.backdrop.Stops {
 			st := p.backdrop.Stops[i].Color
-			if contrastOn(p.text, st) >= contrastText {
-				continue
-			}
-			for t := float32(0.05); t <= 1.0; t += 0.05 {
-				cand := mixRGB(st, away, t)
-				if contrastOn(p.text, cand) >= contrastText {
-					st = cand
-					break
+			for _, ink := range inks {
+				if contrastOn(ink.c, st) >= ink.want {
+					continue
 				}
-				st = cand
+				for t := float32(0.05); t <= 1.0; t += 0.05 {
+					cand := mixRGB(st, away, t)
+					st = cand
+					if contrastOn(ink.c, cand) >= ink.want {
+						break
+					}
+				}
 			}
 			p.backdrop.Stops[i].Color = st
 		}
 	}
 
-	// 2. Every surface a text token can land on: the wallpaper (all stops),
-	//    each translucent panel composited over it, and the opaque panes.
-	bgs := make([]ui.Color, 0, 8+4*len(p.backdrop.Stops))
-	bgs = append(bgs, p.paneBg, p.cardPlaceholder)
-	for _, st := range p.backdrop.Stops {
-		c := st.Color
-		bgs = append(bgs, c, p.surface.Over(c), p.surfaceCardHover.Over(c),
-			p.sidebarBg.Over(c), p.surfaceInner.Over(c))
+	// 2. Panels, not text, take the hit where the wallpaper is bright or busy.
+	//    A vivid skin (ocean, grassland) puts a saturated gradient behind glass
+	//    chrome, and white text over glass over a bright stop is exactly the
+	//    "font and background are the same colour" case. Deepening the chrome
+	//    keeps the type crisp and lets each skin keep its authored greys.
+	away := ui.Color{R: 0, G: 0, B: 0, A: 255}
+	if light {
+		away = ui.Color{R: 255, G: 255, B: 255, A: 255}
 	}
-	bgs = append(bgs, p.surface.Over(p.paneBg), p.surfaceCardHover.Over(p.paneBg))
-	// Panels accent marks sit on (not the transient hover fills).
-	marks := []ui.Color{p.paneBg, p.surface.Over(p.paneBg)}
+	stops := make([]ui.Color, 0, len(p.backdrop.Stops))
 	for _, st := range p.backdrop.Stops {
-		marks = append(marks, st.Color, p.surface.Over(st.Color))
+		stops = append(stops, st.Color)
+	}
+	wantText := contrastText
+	p.paneBg = shield(p.paneBg, p.text, nil, wantText, away)
+	p.cardPlaceholder = shield(p.cardPlaceholder, p.text, stops, wantText, away)
+	p.surface = shield(p.surface, p.text, stops, wantText, away)
+	p.surfaceCardHover = shield(p.surfaceCardHover, p.text, stops, wantText, away)
+	p.surfaceSubtle = shield(p.surfaceSubtle, p.text, stops, wantText, away)
+	p.surfaceInner = shield(p.surfaceInner, p.text, stops, wantText, away)
+	p.surfaceHover = shield(p.surfaceHover, p.text, stops, wantText, away)
+	p.surfaceSelected = shield(p.surfaceSelected, p.text, stops, wantText, away)
+	p.sidebarBg = shield(p.sidebarBg, p.text, stops, wantText, away)
+	p.controlBg = shield(p.controlBg, p.text, stops, wantText, away)
+	p.controlHover = shield(p.controlHover, p.text, stops, wantText, away)
+	p.surfaceMat.Tint = shield(p.surfaceMat.Tint, p.text, stops, wantText, away)
+	p.surfaceHoverMat.Tint = shield(p.surfaceHoverMat.Tint, p.text, stops, wantText, away)
+	p.searchMat.Tint = shield(p.searchMat.Tint, p.text, stops, wantText, away)
+	p.paneMat.Tint = shield(p.paneMat.Tint, p.text, stops, wantText, away)
+
+	// The authored secondary grey has to survive too. A glass panel that is much
+	// lighter than the wallpaper (Steam's steel cards on a near-black page) eats
+	// the greys even when the body white is fine, so those panels are deepened
+	// as well, capped so the card never collapses into a black hole.
+	p.surface = shieldUpTo(p.surface, p.textMuted, stops, contrastBody, away, 0.6)
+	p.surfaceCardHover = shieldUpTo(p.surfaceCardHover, p.textMuted, stops, contrastBody, away, 0.6)
+	p.sidebarBg = shieldUpTo(p.sidebarBg, p.textMuted, stops, contrastBody, away, 0.6)
+	p.cardPlaceholder = shieldUpTo(p.cardPlaceholder, p.textMuted, stops, contrastBody, away, 0.6)
+	p.surfaceMat.Tint = shieldUpTo(p.surfaceMat.Tint, p.textMuted, stops, contrastBody, away, 0.6)
+	p.surfaceHoverMat.Tint = shieldUpTo(p.surfaceHoverMat.Tint, p.textMuted, stops, contrastBody, away, 0.6)
+	p.searchMat.Tint = shieldUpTo(p.searchMat.Tint, p.textMuted, stops, contrastBody, away, 0.6)
+
+	// 3. Every surface a text token can land on, then the pills it can land on.
+	bgs := surfaceSet(p)
+	// Panels accent marks sit on (not the transient hover fills).
+	marks := []ui.Color{p.paneBg, p.surface.Over(p.paneBg), p.surfaceMat.Tint.Over(p.paneBg)}
+	for _, st := range p.backdrop.Stops {
+		marks = append(marks, st.Color, p.surface.Over(st.Color), p.surfaceMat.Tint.Over(st.Color))
 	}
 	// Cards only (a star badge sits on a card, never straight on the wallpaper).
-	cards := []ui.Color{p.paneBg, p.surface.Over(p.paneBg)}
-	for _, st := range p.backdrop.Stops {
-		cards = append(cards, p.surface.Over(st.Color))
-	}
+	cards := append([]ui.Color(nil), marks...)
 
 	// 3. Accent and the ink that sits on it.
 	p.accent, p.accentText = accentPair(p.accent, p.accentText, []ui.Color{ui.RGB(0, 0, 0)}, marks)
@@ -200,21 +355,32 @@ func guardSkinContrast(p *appPalette, light bool) {
 	p.accentPillBg = p.accent.Alpha(0.13)
 	p.accentPillBorder = p.accent.Alpha(0.26)
 	p.accentBar = p.accent
-	p.accentLightText = readable(p.accent.Mix(p.text, 0.55), bgs, contrastText)
 	p.borderControl = p.border.Mix(p.accent, 0.35)
 	p.chipSelectedBg = p.accent.Alpha(0.16)
-	p.chipSelectedText = readable(p.accent.Mix(p.text, 0.55), append(bgs, p.chipSelectedBg.Over(p.paneBg)), contrastText)
+	p.goldSoft = p.gold.Alpha(0.14)
 
-	// 4. Body, caption, star and status text.
+	pills := withPillFills(p, bgs)
+	p.accentLightText = readableVia(p.accent.Mix(p.text, 0.55), &p.text, pills, contrastText)
+	p.chipSelectedText = readableVia(p.accent.Mix(p.text, 0.55), &p.text, pills, contrastText)
+
+	// 4. Body, caption, star and status text. Body and caption tokens sit on the
+	//    painted surfaces themselves, never on an accent pill, so they are held
+	//    to the surfaces only: guarding them against pill fills too would drag
+	//    every grey up to white and flatten the type hierarchy.
 	p.text = readable(p.text, bgs, contrastText)
-	p.textMuted = readable(p.textMuted, bgs, contrastText)
-	p.textFaint = readable(p.textFaint, bgs, contrastLarge)
-	p.gold = readable(p.gold, cards, contrastText)
-	p.warning = readable(p.warning, bgs, contrastText)
-	p.successText = readable(p.successText, bgs, contrastText)
-	p.success = readable(p.success, bgs, contrastLarge)
-	p.dangerLightText = readable(p.dangerLightText, bgs, contrastText)
+	p.textMuted = readableVia(p.textMuted, &p.text, bgs, contrastBody)
+	p.textFaint = readableVia(p.textFaint, &p.text, bgs, contrastLarge)
+	p.gold = readableVia(p.gold, &p.text, append(append([]ui.Color(nil), cards...), p.goldSoft.Over(cards[0])), contrastText)
+	p.warning = readableVia(p.warning, &p.text, bgs, contrastBody)
+	p.successText = readableVia(p.successText, &p.text, bgs, contrastBody)
+	p.success = readableVia(p.success, &p.text, bgs, contrastLarge)
+	p.dangerLightText = readableVia(p.dangerLightText, &p.text, bgs, contrastBody)
 	p.danger, p.dangerText = accentPair(p.danger, p.dangerText, bgs, marks)
+
+	// 5. Text must stay text: never let the guard drag a secondary token all
+	//    the way up to the body colour, or the hierarchy collapses into white.
+	p.textMuted = distinctFrom(p.textMuted, p.text, bgs, contrastBody)
+	p.textFaint = distinctFrom(p.textFaint, p.text, bgs, contrastLarge)
 }
 
 // stagePalette is the always-dark palette for screens that paint their own dark

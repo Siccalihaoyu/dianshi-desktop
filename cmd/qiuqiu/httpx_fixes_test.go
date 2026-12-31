@@ -9,7 +9,6 @@ import (
 	"sync/atomic"
 	"testing"
 
-	mpvplayer "github.com/arixbit/mygo-player"
 	"github.com/arixbit/qiuqiu-desktop/internal/catalog"
 	"github.com/arixbit/qiuqiu-desktop/internal/config"
 	"github.com/arixbit/qiuqiu-desktop/internal/library"
@@ -87,7 +86,7 @@ func TestOpenPlaybackURLReusesProxyAndConnectionPoolAcrossSwitches(t *testing.T)
 	a := &app{}
 	var openedURLs []string
 	var failNext bool
-	a.openMPV = func(target string, _ mpvplayer.OpenOptions) (mediaPlayer, error) {
+	a.openMPV = func(target string, _ mediaOpenOptions) (mediaPlayer, error) {
 		if failNext {
 			return nil, errors.New("open failed")
 		}
@@ -224,3 +223,5 @@ func TestFollowingRefreshSharesFailedDocsAcrossTitles(t *testing.T) {
 		t.Fatal("loaded depot line from following refresh was not propagated to a.library.cached")
 	}
 }
+
+

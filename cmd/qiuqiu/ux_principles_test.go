@@ -13,7 +13,6 @@ import (
 	"testing"
 	"time"
 
-	mpvplayer "github.com/arixbit/mygo-player"
 	"github.com/arixbit/qiuqiu-desktop/internal/catalog"
 	"github.com/arixbit/qiuqiu-desktop/internal/config"
 	"github.com/arixbit/qiuqiu-desktop/internal/danmaku"
@@ -40,7 +39,7 @@ func TestCleanUserURLAndDirectRTSPPlayback(t *testing.T) {
 	var gotTarget string
 	a := &app{
 		preferences: playerPreferences{Rate: 1.5, Volume: 1},
-		openMPV: func(target string, opts mpvplayer.OpenOptions) (mediaPlayer, error) {
+		openMPV: func(target string, opts mediaOpenOptions) (mediaPlayer, error) {
 			gotTarget = target
 			vp, err := ui.NewVideoPlayer(&stillVideo{})
 			if err != nil {
@@ -1571,3 +1570,5 @@ func TestRadioTabListsOnlyRadioSourcesAndSwitchesSources(t *testing.T) {
 		t.Fatalf("直播 page lost its television sources: %v", tt.Texts())
 	}
 }
+
+

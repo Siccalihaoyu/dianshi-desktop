@@ -11,7 +11,6 @@ import (
 	"testing"
 	"time"
 
-	mpvplayer "github.com/arixbit/mygo-player"
 	"github.com/arixbit/qiuqiu-desktop/internal/smb"
 	"github.com/egoist/mygo/ui"
 )
@@ -268,7 +267,7 @@ func TestSMBSeriesPlaybackFromHistoryAndFailedAutoNext(t *testing.T) {
 		return &smbMemSession{share: share}, nil
 	}}
 	a.restoreSMB()
-	a.openMPV = func(string, mpvplayer.OpenOptions) (mediaPlayer, error) {
+	a.openMPV = func(string, mediaOpenOptions) (mediaPlayer, error) {
 		return &unknownSizeMediaPlayer{}, nil
 	}
 
@@ -596,3 +595,5 @@ func (f *smbMemFile) Close(context.Context) error {
 	f.closed = true
 	return nil
 }
+
+

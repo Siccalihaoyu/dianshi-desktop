@@ -6,7 +6,6 @@ import (
 	"testing"
 	"time"
 
-	mpvplayer "github.com/arixbit/mygo-player"
 	"github.com/arixbit/qiuqiu-desktop/internal/catalog"
 	"github.com/egoist/mygo/ui"
 )
@@ -95,7 +94,7 @@ func TestPlayerConfirmsLineSwitchAfterResume(t *testing.T) {
 	const resumeAt = 20 * time.Second
 	a.lastPosition = resumeAt
 	newPlayer := &openingFeedbackPlayer{unknownSizeMediaPlayer: unknownSizeMediaPlayer{playing: true, dur: time.Minute}}
-	a.openMPV = func(string, mpvplayer.OpenOptions) (mediaPlayer, error) { return newPlayer, nil }
+	a.openMPV = func(string, mediaOpenOptions) (mediaPlayer, error) { return newPlayer, nil }
 	a.selectPanelLine(a.title.detail, 1)
 	tt := ui.NewTester(a.view, 1120, 760)
 	tt.Frame()
@@ -114,3 +113,5 @@ func TestPlayerConfirmsLineSwitchAfterResume(t *testing.T) {
 		t.Fatalf("ready at the resume position should confirm switch while paused: OSD=%q, UI=%v", a.playerOSD.text, tt.Texts())
 	}
 }
+
+

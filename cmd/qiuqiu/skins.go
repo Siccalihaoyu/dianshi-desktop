@@ -295,10 +295,6 @@ func applySkin(p *appPalette, s *skinSpec) {
 
 	p.dialogScrim = s.BG.Alpha(0.72)
 
-	// Every token above starts from the skin's authored colours; this pass
-	// keeps each text token readable on the surfaces it can land on.
-	guardSkinContrast(p, s.Light)
-
 	if s.Light {
 		// Light skins paint opaque panels. A frosted pale pane over a pale
 		// wallpaper reads as flat grey, and the glass tone drifts toward the
@@ -331,4 +327,11 @@ func applySkin(p *appPalette, s *skinSpec) {
 		p.surfaceSelected = s.CardHover.Over(s.BG2).Mix(s.FG, 0.08)
 		p.cardPlaceholder = s.BG2
 	}
+
+	// Every token and material above is now final, so the guard runs last: it
+	// measures the colours each token actually lands on — wallpaper, glass
+	// tints, solid panes, pill fills — instead of a smaller set it would have
+	// seen halfway through applySkin.
+	guardSkinContrast(p, s.Light)
+	p.primaryMat = glass.Glass{Tint: p.accent.Alpha(0.94), Interactive: true}
 }
