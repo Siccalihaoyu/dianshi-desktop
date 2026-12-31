@@ -273,7 +273,7 @@ func (a *app) homeFavoritesHeader(c *ui.Context) {
 	p := paletteFor(c)
 	ui.Row(c).FillWidth().Height(28).Gap(6).AlignItems(ui.Center).Children(func() {
 		ui.Icon(c, navIconFavoritesFilled).Size(13.5, 13.5).TextColor(p.accent).Shrink(0).PassThrough()
-		ui.Text(c, "我的追剧").FontSize(15).Bold().TextColor(p.text).SingleLine().Shrink(0)
+		sectionTitle(c, "我的追剧", len(a.favorites.entries), "部")
 		ui.Spacer(c)
 		if a.library.root != nil {
 			refreshing := a.favorites.refreshing
@@ -538,15 +538,15 @@ func (a *app) favoriteGridCard(c *ui.Context, e favoriteEntry, hasLib bool) ui.E
 				if hasHist && hist.Duration > 0 {
 					progress, series := followingBarProgress(e, hist)
 					if series {
-						ui.Progress(c, progress).Height(3).FillWidth().Label("追剧进度 " + e.Name)
+						artProgress(c, "fav-progress-"+key, progress)
 					} else {
 						ui.Row(c).FillWidth().Gap(8).AlignItems(ui.Center).Children(func() {
-							ui.Progress(c, progress).Height(3).Grow(1).Label("本集进度 " + e.Name)
+							artProgress(c, "fav-ep-progress-"+key, progress).Grow(1)
 							ui.Text(c, "本集进度").FontSize(11).TextColor(p.textMuted).SingleLine()
 						})
 					}
 				} else {
-					ui.Box(c).FillWidth().Height(3).Radius(1.5).Background(ui.RGBA(255, 255, 255, 0.07)).PassThrough()
+					ui.Box(c).FillWidth().Height(4).Radius(2).Background(ui.RGBA(255, 255, 255, 0.07)).PassThrough()
 				}
 
 				if message := a.favorites.refreshErrors[key]; message != "" {

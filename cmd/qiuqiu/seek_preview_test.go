@@ -230,7 +230,7 @@ func newSeekPreviewTestApp(t *testing.T, dur time.Duration, initialPos time.Dura
 		a.applyDanmaku(danmaku.Episode{ID: "ep1"}, []danmaku.Comment{
 			{Time: dur / 10, Mode: 1, Color: 0xffffff, Text: "第一段"},
 			{Time: dur / 2, Mode: 1, Color: 0xffffff, Text: "高能"},
-			{Time: dur / 2 + time.Second, Mode: 1, Color: 0xffffff, Text: "高能2"},
+			{Time: dur/2 + time.Second, Mode: 1, Color: 0xffffff, Text: "高能2"},
 			{Time: dur * 4 / 5, Mode: 1, Color: 0xffffff, Text: "结尾"},
 		})
 	}

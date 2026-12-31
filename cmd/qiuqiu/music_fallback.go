@@ -364,4 +364,3 @@ func musicWebFits(u string, seconds int) bool {
 	high := int64(seconds) * 24000
 	return total >= low && total <= high
 }
-

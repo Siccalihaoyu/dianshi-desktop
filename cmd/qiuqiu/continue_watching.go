@@ -110,9 +110,9 @@ func (a *app) homeContinueWatchingSection(c *ui.Context, entries []historyEntry)
 	fav, followed := a.findFavorite(e.Name)
 	p := paletteFor(c)
 
-	ui.Column(c).Key("home-cw-section").FillWidth().Gap(8).Children(func() {
+	ui.Column(c).Key("home-cw-section").FillWidth().Gap(10).Children(func() {
 		ui.Row(c).FillWidth().Gap(8).AlignItems(ui.Center).Children(func() {
-			ui.Text(c, "继续观看").FontSize(15).Bold().FixedLineHeight(20).TextColor(p.text).SingleLine().Shrink(0)
+			sectionTitle(c, "继续观看", 0, "")
 			if len(entries) > 1 {
 				switcher := ui.Row(c).Key("cw-switcher").Height(24).Padding(0, 4).Gap(2).Radius(12).
 					Background(p.surface).Border(1, p.border).AlignItems(ui.Center).Shrink(0)
@@ -180,25 +180,35 @@ func (a *app) homeContinueWatchingSection(c *ui.Context, entries []historyEntry)
 			cardHost.ChildExit(*cwTrans.Exit)
 		}
 		cardHost.Children(func() {
-			card := ui.Box(c).Key("continue-" + e.dedupKey()).FillWidth().MinHeight(192).Clip().Transition(cwTrans)
-			applySurface(card, p, 13).Children(func() {
+			card := ui.Box(c).Key("continue-" + e.dedupKey()).FillWidth().MinHeight(196).Clip().Transition(cwTrans)
+			applySurface(card, p, 22).Children(func() {
+				card.Border(1, ui.RGBA(255, 255, 255, 0.08)).
+					Shadow(0, 20, 44, 0, ui.RGBA(0, 0, 0, 0.40)).
+					InsetShadow(0, 1, 0, 0, ui.RGBA(255, 255, 255, 0.07))
+				if card.Hovered() {
+					card.Border(1, p.accentBorder).
+						Shadow(0, 26, 52, 0, ui.RGBA(0, 0, 0, 0.52)).
+						Shadow(0, 16, 40, 0, p.accent.Alpha(0.20))
+				}
+
 				if !p.reduceTransparency {
 					ambient := ui.Box(c.Key("cw-ambient")).Absolute().Fill().ZIndex(-1).PassThrough()
 					ambient.Children(func() {
-						applyAmbientPoster(c, ambient, posterSrc, 0.16, 26, ui.LinearGradient{
+						applyAmbientPoster(c, ambient, posterSrc, 0.24, 42, ui.LinearGradient{
 							Angle: 90,
 							Stops: []ui.GradientStop{
-								{Color: ui.RGBA(0, 0, 0, 0.85), At: 0},
-								{Color: ui.RGBA(0, 0, 0, 0.35), At: 0.45},
-								{Color: ui.Transparent, At: 0.85},
+								{Color: ui.RGBA(0, 0, 0, 0.88), At: 0},
+								{Color: ui.RGBA(0, 0, 0, 0.34), At: 0.46},
+								{Color: ui.Transparent, At: 0.86},
 							},
 						})
 					})
 				}
 
 				ui.Row(c).FillWidth().Padding(14).Gap(16).AlignItems(ui.Center).Children(func() {
-					poster := ui.Box(c).Size(108, 162).Shrink(0).Radius(10).Clip().
-						Background(p.cardPlaceholder).Border(1, p.border).
+					poster := ui.Box(c).Size(108, 162).Shrink(0).Radius(13).Clip().
+						Background(p.cardPlaceholder).Border(1, ui.RGBA(255, 255, 255, 0.10)).
+						Shadow(0, 12, 26, 0, ui.RGBA(0, 0, 0, 0.40)).
 						Cursor(ui.CursorPointer).Label("继续观看 " + e.Name).Disabled(!available)
 					poster.Children(func() {
 						applyPosterImage(c, poster, posterSrc)
@@ -209,7 +219,7 @@ func (a *app) homeContinueWatchingSection(c *ui.Context, entries []historyEntry)
 
 					ui.Column(c).Grow(1).MinWidth(0).Gap(7).Padding(0, 26, 0, 0).Children(func() {
 						ui.Row(c).FillWidth().Gap(8).AlignItems(ui.Center).Children(func() {
-							ui.Text(c, e.Name).FontSize(18).Bold().TextColor(p.text).SingleLine()
+							ui.Text(c, e.Name).FontSize(20).Bold().LetterSpacing(-0.3).TextColor(p.text).SingleLine()
 							if followed && a.followingHasNew(fav) {
 								ui.Text(c, "已追 · 有新集").Shrink(0).Padding(2, 8).Radius(6).
 									FontSize(10.5).Bold().Background(p.accentSoft).Border(1, p.accentBorder).
@@ -231,8 +241,8 @@ func (a *app) homeContinueWatchingSection(c *ui.Context, entries []historyEntry)
 						ui.Text(c, progressMeta).FontSize(12.5).TextColor(p.textMuted).SingleLine()
 
 						if e.Duration > 0 {
-							progress := max(0, min(e.Position/e.Duration, 1))
-							ui.Progress(c, progress).Height(3.5).FillWidth().Label("观看进度 " + e.Name)
+							// Remaining time already reads above; a bar here would
+							// only repeat the same number in a thinner font.
 						}
 
 						if !available {
@@ -255,21 +265,22 @@ func (a *app) homeContinueWatchingSection(c *ui.Context, entries []historyEntry)
 							if ep := strings.TrimSpace(e.Episode); ep != "" && len([]rune(ep)) <= 8 {
 								ctaText = "继续播放 · " + ep
 							}
-							resumeBtn := ui.ButtonBase(c.Key("cw-resume-"+e.dedupKey())).Height(36).Padding(0, 16).Gap(7).Radius(9).
+							resumeBtn := ui.ButtonBase(c.Key("cw-resume-"+e.dedupKey())).Height(36).Padding(0, 17).Gap(7).Radius(999).
 								AlignItems(ui.Center).Cursor(ui.CursorPointer).Label("续播 " + e.Name).Disabled(!available)
-							bg := ui.RGBA(255, 255, 255, 0.14)
-							border := ui.RGBA(255, 255, 255, 0.20)
-							fg := p.text
-							if p.reduceTransparency {
-								bg = ui.Hex("#2c3246")
-								border = p.borderControl
+							if available {
+								resumeBtn.LinearGradient(primaryGradient(p)).
+									Shadow(0, 6, 16, 0, p.accent.Alpha(0.34))
+								if resumeBtn.Hovered() {
+									resumeBtn.Shadow(0, 10, 22, 0, p.accent.Alpha(0.46))
+								}
+							} else {
+								resumeBtn.Background(ui.RGBA(255, 255, 255, 0.06)).Border(1, p.border)
 							}
-							if resumeBtn.Hovered() && available {
-								bg = p.accent
-								border = p.accent
-								fg = p.accentText
+							fg := p.accentText
+							if !available {
+								fg = p.textFaint
 							}
-							animFg := animateButtonChrome(resumeBtn, "cw-res", bg, border, fg)
+							animFg := resumeBtn.AnimateColor("cw-res-fg", fg, animColor)
 							applyPressPose(resumeBtn)
 							resumeBtn.Children(func() {
 								ui.Icon(c, iconPlay).Size(11, 11).TextColor(animFg).PassThrough()
@@ -342,6 +353,34 @@ func (a *app) homeContinueWatchingSection(c *ui.Context, entries []historyEntry)
 						}
 					})
 				})
+
+				if available {
+					ui.Row(c).Absolute().Right(18).Top(0).Bottom(0).AlignItems(ui.Center).PassThrough().Children(func() {
+						fab := ui.ButtonBase(c.Key("cw-fab-"+e.dedupKey())).Size(56, 56).Radius(28).Center().Shrink(0).
+							Cursor(ui.CursorPointer).Label("继续播放 " + e.Name)
+						ring := ui.RGBA(255, 255, 255, 0.18)
+						if fab.Hovered() {
+							fab.LinearGradient(primaryGradient(p)).
+								Shadow(0, 12, 28, 0, p.accent.Alpha(0.40))
+							ring = p.accentBorder
+						} else {
+							fab.Background(ui.RGBA(12, 10, 20, 0.62)).
+								Shadow(0, 10, 24, 0, ui.RGBA(0, 0, 0, 0.46))
+						}
+						fab.Border(1, fab.AnimateColor("cw-fab-ring", ring, animColor))
+						applyPressPose(fab)
+						fab.Children(func() {
+							fg := p.text
+							if fab.Hovered() {
+								fg = p.accentText
+							}
+							ui.Icon(c, iconPlay).Size(20, 20).TextColor(fab.AnimateColor("cw-fab-fg", fg, animColor)).PassThrough()
+						})
+						if fab.Clicked() {
+							a.resume(e)
+						}
+					})
+				}
 
 				dismissBtn := ui.ButtonBase(c.Key("dismiss-"+e.dedupKey())).
 					Absolute().Top(10).Right(10).ZIndex(1).Size(24, 24).Radius(12).Center().

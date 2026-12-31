@@ -234,10 +234,12 @@ func (a *app) playerOSDPill(c *ui.Context) {
 	}
 	ui.Row(c.Key("player-osd")).Absolute().Top(0).Bottom(0).Left(0).Right(0).Center().PassThrough().
 		Transition(transOSD).Children(func() {
-		ui.Row(c).Padding(10, 18).Radius(18).
-			Material(glass.Glass{Style: glass.Regular, Tint: ui.RGBA(12, 16, 28, 0.78)}).
+		ui.Row(c).Padding(10, 20).Radius(999).
+			Material(glass.Glass{Style: glass.Regular, Tint: ui.RGBA(14, 11, 26, 0.80)}).
+			Border(1, ui.RGBA(255, 255, 255, 0.14)).
+			Shadow(0, 14, 32, -8, ui.RGBA(0, 0, 0, 0.50)).
 			TextColor(playerText).PassThrough().Children(func() {
-			ui.Text(c, a.playerOSD.text).FontSize(16).Bold().SingleLine().ContentTransition(ctReplace)
+			ui.Text(c, a.playerOSD.text).FontSize(16).Bold().LetterSpacing(-0.1).SingleLine().ContentTransition(ctReplace)
 		})
 	})
 }
@@ -276,12 +278,13 @@ func (a *app) skipUndoPill(c *ui.Context, p mediaPlayer, showControls bool) {
 	}
 	ui.Row(c.Key("skip-undo")).Absolute().Left(0).Right(0).Bottom(bottom).Justify(ui.Center).PassThrough().
 		Transition(transFloatingPill).Children(func() {
-		ui.Row(c).Padding(8, 14).Gap(10).Radius(18).
-			Material(glass.Glass{Style: glass.Regular, Tint: ui.RGBA(12, 16, 28, 0.80)}).
+		ui.Row(c).Padding(8, 16).Gap(10).Radius(999).
+			Material(glass.Glass{Style: glass.Regular, Tint: ui.RGBA(14, 11, 26, 0.84)}).
 			Border(1, ui.RGBA(255, 255, 255, 0.14)).
+			Shadow(0, 12, 30, -8, ui.RGBA(0, 0, 0, 0.48)).
 			TextColor(playerText).AlignItems(ui.Center).Children(func() {
 			ui.Text(c, skipUndoLabel(a.skipUndo.seconds)).FontSize(13).SingleLine()
-			btn := ui.Button(c, "回看片头").Radius(12).Padding(4, 10).
+			btn := ui.Button(c, "回看片头").Radius(999).Padding(4, 12).
 				Material(glass.Glass{Style: glass.Clear, Interactive: true}).TextColor(playerText)
 			applyPressPose(btn)
 			if btn.Clicked() {

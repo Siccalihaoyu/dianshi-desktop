@@ -158,10 +158,10 @@ func posterGridSkeleton(c *ui.Context, key, label string, showBadge bool) ui.Ele
 				return
 			}
 			const (
-				minCardW float32 = 152
-				cardH    float32 = 252
+				minCardW float32 = 160
+				cardH    float32 = 268
 				gap      float32 = 14
-				radius   float32 = 11
+				radius   float32 = 18
 				maxRows          = 8
 			)
 			availW := r.W - scrollGutter

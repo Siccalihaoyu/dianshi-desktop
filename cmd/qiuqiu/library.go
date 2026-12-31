@@ -43,20 +43,20 @@ type itemID struct {
 // saved title's source lookup.
 // A scan owns its sessions; a generation rejects replies of an older pass.
 type libraryScan struct {
-	items            []library.Item
-	groups           []titleGroup
-	groupIndex       map[string]int
-	groupIndexLen    int
-	groupIndexHead   *library.Item
-	seen             map[itemID]struct{}
-	sortBuf          []library.Item
-	keysBuf          []string
-	keysOutBuf       []string
-	ranksBuf         []uint8
-	hot              map[string]bool // Douban hot titles, for feed ranking
-	more             []library.Target
-	query            string
-	exactTitle       string // normalized title to retain for a playback lookup
+	items          []library.Item
+	groups         []titleGroup
+	groupIndex     map[string]int
+	groupIndexLen  int
+	groupIndexHead *library.Item
+	seen           map[itemID]struct{}
+	sortBuf        []library.Item
+	keysBuf        []string
+	keysOutBuf     []string
+	ranksBuf       []uint8
+	hot            map[string]bool // Douban hot titles, for feed ranking
+	more           []library.Target
+	query          string
+	exactTitle     string // normalized title to retain for a playback lookup
 	// skipOverride keeps a scoped scan (the music page) on its own sites by
 	// skipping every other entry; nil means the scan covers the whole library.
 	skipOverride     map[string]bool
@@ -1047,7 +1047,7 @@ func (a *app) titleGrid(c *ui.Context, s *libraryScan) {
 		s.grid.Handle.Focus()
 		a.focusSearchGrid = false
 	}
-	grid := ui.GridView(c.Key("title-grid"), &s.grid, count, 152, 252, func(i int) {
+	grid := ui.GridView(c.Key("title-grid"), &s.grid, count, 160, 268, func(i int) {
 		var card ui.Element
 		if i < len(private) {
 			card = a.privateSearchCard(c, private[i])

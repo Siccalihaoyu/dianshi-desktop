@@ -124,28 +124,26 @@ func wrapSystemPlayer(p *ui.VideoPlayer) mediaPlayer {
 	return &systemMediaPlayer{p: p}
 }
 
-func (s *systemMediaPlayer) Play()                      { s.p.Play() }
-func (s *systemMediaPlayer) Pause()                     { s.p.Pause() }
-func (s *systemMediaPlayer) Playing() bool              { return s.p.Playing() }
-func (s *systemMediaPlayer) Ended() bool                { return s.p.Ended() }
-func (s *systemMediaPlayer) Ready() bool                { return s.p.Ready() }
-func (s *systemMediaPlayer) Buffering() bool            { return s.p.Buffering() }
-func (s *systemMediaPlayer) Size() (int, int)           { return s.p.Size() }
-func (s *systemMediaPlayer) Duration() time.Duration    { return s.p.Duration() }
-func (s *systemMediaPlayer) Position() time.Duration    { return s.p.Position() }
-func (s *systemMediaPlayer) Seek(d time.Duration)       { s.p.Seek(d) }
-func (s *systemMediaPlayer) Rate() float64              { return s.p.Rate() }
-func (s *systemMediaPlayer) SetRate(r float64)          { s.p.SetRate(r) }
-func (s *systemMediaPlayer) Volume() float64            { return s.p.Volume() }
-func (s *systemMediaPlayer) SetVolume(v float64)        { s.p.SetVolume(v) }
-func (s *systemMediaPlayer) SetMuted(m bool)            { s.p.SetMuted(m) }
-func (s *systemMediaPlayer) Err() error                 { return s.p.Err() }
-func (s *systemMediaPlayer) Close()                     { s.p.Close() }
+func (s *systemMediaPlayer) Play()                   { s.p.Play() }
+func (s *systemMediaPlayer) Pause()                  { s.p.Pause() }
+func (s *systemMediaPlayer) Playing() bool           { return s.p.Playing() }
+func (s *systemMediaPlayer) Ended() bool             { return s.p.Ended() }
+func (s *systemMediaPlayer) Ready() bool             { return s.p.Ready() }
+func (s *systemMediaPlayer) Buffering() bool         { return s.p.Buffering() }
+func (s *systemMediaPlayer) Size() (int, int)        { return s.p.Size() }
+func (s *systemMediaPlayer) Duration() time.Duration { return s.p.Duration() }
+func (s *systemMediaPlayer) Position() time.Duration { return s.p.Position() }
+func (s *systemMediaPlayer) Seek(d time.Duration)    { s.p.Seek(d) }
+func (s *systemMediaPlayer) Rate() float64           { return s.p.Rate() }
+func (s *systemMediaPlayer) SetRate(r float64)       { s.p.SetRate(r) }
+func (s *systemMediaPlayer) Volume() float64         { return s.p.Volume() }
+func (s *systemMediaPlayer) SetVolume(v float64)     { s.p.SetVolume(v) }
+func (s *systemMediaPlayer) SetMuted(m bool)         { s.p.SetMuted(m) }
+func (s *systemMediaPlayer) Err() error              { return s.p.Err() }
+func (s *systemMediaPlayer) Close()                  { s.p.Close() }
 func (s *systemMediaPlayer) View(c *ui.Context) ui.Element {
 	return ui.Video(c, s.p)
 }
-
-
 
 // openMediaWithFallback tries mygo-player first on supported platforms, then
 // gracefully falls back to the system player when mygo-player is unsupported

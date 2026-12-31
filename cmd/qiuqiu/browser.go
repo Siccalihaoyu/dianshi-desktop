@@ -642,14 +642,15 @@ func underlineTab(c *ui.Context, group, key, label string, selected bool) ui.Ele
 	fg := btn.AnimateColor("utab-fg", fgTarget, animColor)
 	btn.Children(func() {
 		ui.Column(c).Gap(6).AlignItems(ui.Center).PassThrough().Children(func() {
-			t := ui.Text(c, label).FontSize(13).TextColor(fg).SingleLine().PassThrough()
+			t := ui.Text(c, label).FontSize(13.5).LetterSpacing(-0.1).TextColor(fg).SingleLine().PassThrough()
 			if selected {
 				t.Bold()
 			}
-			ui.Box(c).FillWidth().Height(2.5).PassThrough().Children(func() {
+			ui.Box(c).FillWidth().Height(3).PassThrough().Children(func() {
 				if selected {
-					ui.Box(c.Key("utab-bar-" + group + "-" + key)).Fill().Radius(1.5).Background(p.accent).
-						Transition(transMatchIndicator(tabUnderlineMatch{group: group}, false)).PassThrough()
+					ui.Box(c.Key("utab-bar-"+group+"-"+key)).Fill().Radius(2).
+						LinearGradient(primaryGradient(p)).
+						Shadow(0, 3, 10, 0, p.accent.Alpha(0.55)).PassThrough()
 				}
 			})
 		})
@@ -833,7 +834,7 @@ func (a *app) siteView(c *ui.Context) {
 		b.grid.Selected = &b.selected
 		b.grid.Label = func(i int) string { return videoTitle(b.results.Videos[i]) }
 		b.grid.Key = func(i int) any { return string(b.results.Videos[i].ID) }
-		grid := ui.GridView(c, &b.grid, len(b.results.Videos), 152, 252, func(i int) {
+		grid := ui.GridView(c, &b.grid, len(b.results.Videos), 160, 268, func(i int) {
 			card := a.videoCard(c, b.results.Videos[i], "", false)
 			if card.Clicked() {
 				video := b.results.Videos[i]
@@ -850,22 +851,11 @@ func (a *app) siteView(c *ui.Context) {
 }
 
 func emptyState(c *ui.Context, title, hint string) {
-	p := paletteFor(c)
-	ui.Column(c).Grow(1).FillWidth().Center().Gap(10).Children(func() {
-		ui.Text(c, title).FontSize(22).Bold()
-		ui.Text(c, hint).TextColor(p.textMuted)
-	})
+	emptyStateArt(c, title, hint, "", nil)
 }
 
 func emptyStateWithAction(c *ui.Context, title, hint, actionLabel string, onAction func()) {
-	p := paletteFor(c)
-	ui.Column(c).Grow(1).FillWidth().Center().Gap(12).Children(func() {
-		ui.Text(c, title).FontSize(22).Bold()
-		ui.Text(c, hint).TextColor(p.textMuted)
-		if actionLabel != "" && onAction != nil && primaryButton(c, actionLabel).Clicked() {
-			onAction()
-		}
-	})
+	emptyStateArt(c, title, hint, actionLabel, onAction)
 }
 
 // welcomeView is the home page before any source was imported.
@@ -1030,10 +1020,15 @@ func (a *app) importDialog(c *ui.Context) {
 // the video comes from; a strong badge marks an exact match.
 func (a *app) videoCard(c *ui.Context, video catalog.Video, badge string, strong bool) ui.Element {
 	p := paletteFor(c)
-	card := ui.Box(c).Fill().Radius(16).Clip().Background(p.cardPlaceholder).Cursor(ui.CursorPointer)
-	bd := p.border
-	if card.Hovered() {
+	card := ui.Box(c).Fill().Radius(18).Clip().Background(p.cardPlaceholder).Cursor(ui.CursorPointer).
+		Shadow(0, 10, 22, 0, ui.RGBA(0, 0, 0, 0.34)).
+		InsetShadow(0, 1, 0, 0, ui.RGBA(255, 255, 255, 0.07))
+	bd := ui.RGBA(255, 255, 255, 0.07)
+	hovered := card.Hovered()
+	if hovered {
 		bd = p.accentBorder
+		card.Shadow(0, 22, 44, 0, ui.RGBA(0, 0, 0, 0.58)).
+			Shadow(0, 14, 34, 0, p.accent.Alpha(0.22))
 	}
 	card.Border(1, card.AnimateColor("card-bd", bd, animColor))
 	card.Children(func() {
@@ -1057,11 +1052,11 @@ func (a *app) videoCard(c *ui.Context, video catalog.Video, badge string, strong
 					TextColor(p.text).SingleLine().PassThrough()
 			}
 		}
-		ui.Column(c).Absolute().Left(0).Right(0).Bottom(0).Padding(32, 11, 11, 11).Gap(3).
-			Gradient(ui.RGBA(8, 7, 14, 0), ui.RGBA(8, 7, 14, 0.95), 180).PassThrough().Children(func() {
-			ui.Text(c, videoTitle(video)).FontSize(13.5).Bold().TextColor(p.text).SingleLine().PassThrough()
+		ui.Column(c).Absolute().Left(0).Right(0).Bottom(0).Padding(56, 12, 12, 12).Gap(4).
+			Gradient(ui.RGBA(7, 6, 12, 0), ui.RGBA(7, 6, 12, 0.97), 180).PassThrough().Children(func() {
+			ui.Text(c, videoTitle(video)).FontSize(13.5).Bold().LetterSpacing(-0.1).TextColor(p.text).SingleLine().PassThrough()
 			if meta := videoMeta(video.Year, video.Type, video.Remarks); meta != "" {
-				ui.Text(c, meta).FontSize(11).LetterSpacing(0.2).TextColor(p.textMuted).SingleLine().PassThrough()
+				ui.Text(c, meta).FontSize(10.5).LetterSpacing(0.3).TextColor(p.textMuted).SingleLine().PassThrough()
 			}
 		})
 	})

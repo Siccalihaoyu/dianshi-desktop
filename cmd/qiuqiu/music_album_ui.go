@@ -136,4 +136,3 @@ func trimSpaceASCII(s string) string {
 	}
 	return s[start:end]
 }
-

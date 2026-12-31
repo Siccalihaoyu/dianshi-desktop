@@ -420,7 +420,7 @@ func keyedPopover(c *ui.Context, key string, anchor ui.Element, open *bool, fn f
 func loadingIndicator(c *ui.Context, size float32, color ui.Color) ui.Element {
 	if c.Preferences().ReduceMotion {
 		d := max(float32(5), size*0.56)
-		return ui.Box(c).Size(d, d).Radius(d/2).Background(color).Opacity(0.75).Shrink(0).PassThrough()
+		return ui.Box(c).Size(d, d).Radius(d / 2).Background(color).Opacity(0.75).Shrink(0).PassThrough()
 	}
 	return ui.Spinner(c).Size(size, size).TextColor(color).Shrink(0).PassThrough()
 }
@@ -451,7 +451,7 @@ func bufferingDots(c *ui.Context) {
 			}
 			d := 11 * (0.55 + 0.6*phase)
 			cell.Children(func() {
-				ui.Box(c).Size(d, d).Radius(d/2).Background(color).
+				ui.Box(c).Size(d, d).Radius(d / 2).Background(color).
 					Opacity(0.45 + 0.55*phase).PassThrough()
 			})
 		}

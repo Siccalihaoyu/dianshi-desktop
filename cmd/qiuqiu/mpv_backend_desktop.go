@@ -24,6 +24,7 @@ func init() {
 	}
 	newNativeSeekPreview = func() seekPreviewBackend { return newMPVSeekPreviewBackend() }
 }
+
 // mpvMediaPlayer adapts github.com/arixbit/mygo-player (*mpvplayer.Player) to
 // mediaPlayer and trackCapablePlayer.
 type mpvMediaPlayer struct {
@@ -323,6 +324,7 @@ var (
 	_ advancedMediaPlayer = (*mpvMediaPlayer)(nil)
 	_ seekableMediaPlayer = (*mpvMediaPlayer)(nil)
 )
+
 func (o mediaOpenOptions) toMPV() mpvplayer.OpenOptions {
 	return mpvplayer.OpenOptions{
 		Headers:   o.Headers,

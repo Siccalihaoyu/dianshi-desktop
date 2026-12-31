@@ -8,8 +8,8 @@ import (
 	"net/url"
 	"os"
 	"sort"
-	"strings"
 	"strconv"
+	"strings"
 	"time"
 
 	"github.com/arixbit/qiuqiu-desktop/internal/config"
@@ -1263,11 +1263,22 @@ func (a *app) liveChannelCard(c *ui.Context, index int, isLast bool) {
 	p := paletteFor(c)
 	fav := live.state.isFavorite(channel.Name)
 
-	card := ui.Row(c).Key(fmt.Sprintf("live-channel-%d", index)).Grow(1).MinWidth(0).Height(92).
-		Padding(11, 13).Gap(12).AlignItems(ui.Center)
-	applyInteractiveSurface(card, p, 16, card.Hovered())
+	card := ui.Row(c).Key(fmt.Sprintf("live-channel-%d", index)).Grow(1).MinWidth(0).Height(96).
+		Padding(12, 14).Gap(13).AlignItems(ui.Center)
+	applyInteractiveSurface(card, p, 18, card.Hovered())
+	if card.Hovered() {
+		card.Shadow(0, 16, 32, 0, ui.RGBA(0, 0, 0, 0.42)).
+			Shadow(0, 12, 28, 0, p.accent.Alpha(0.16))
+	}
 	if isLast {
 		card.Border(1, card.AnimateColor("lcard-last-bd", p.accentBorder, animColor))
+		// Recently watched earns a standing accent rule at the leading edge,
+		// the way a "now playing" row is marked in a guide.
+		ui.Box(c.Key("live-last-rule")).Absolute().Left(0).Top(18).Bottom(18).Width(3).Radius(3).
+			LinearGradient(ui.LinearGradient{Angle: 180, Stops: []ui.GradientStop{
+				{Color: p.accent, At: 0},
+				{Color: p.gold.Alpha(0.65), At: 1},
+			}}).PassThrough()
 	}
 	card.Children(func() {
 		mainArea := ui.Row(c).Grow(1).MinWidth(0).FillHeight().Gap(11).AlignItems(ui.Center).
@@ -1401,23 +1412,34 @@ func (a *app) liveView(c *ui.Context) {
 		}
 		if len(live.channels) > 0 {
 			ui.Row(c).FillWidth().Padding(0, scrollGutter, 0, 0).AlignItems(ui.Start).Gap(14).Children(func() {
-				ui.Column(c).Gap(3).Grow(1).MinWidth(0).Children(func() {
-					ui.Text(c, kindTitle).FontSize(26).Bold().SingleLine()
+				ui.Column(c).Gap(5).Grow(1).MinWidth(0).Children(func() {
+					overline := "LIVE"
+					if live.radioOnly {
+						overline = "RADIO"
+					}
+					ui.Text(c, overline).FontSize(artMicro).Bold().LetterSpacing(2.6).
+						TextColor(p.accentLightText).SingleLine()
+					ui.Text(c, kindTitle).FontSize(artH1).Bold().LetterSpacing(-0.8).
+						TextShadow(0, 8, 22, ui.RGBA(0, 0, 0, 0.30)).SingleLine()
 					subtitle := fmt.Sprintf("%d 个%s · %d 个分组", len(live.filteredChannels(false)), kindUnit, len(groups))
 					if showSources {
 						subtitle += fmt.Sprintf(" · %d 个来源", len(tabSources))
 					}
-					ui.Text(c, subtitle).FontSize(13).TextColor(p.textMuted).SingleLine().
+					ui.Text(c, subtitle).FontSize(artBody).TextColor(p.textMuted).SingleLine().
 						FontFeatures("tnum").ContentTransition(ctNumeric)
 				})
 				if showSearch {
-					sf := ui.SearchField(c, &live.query).Label("频道搜索").Placeholder("搜索"+kindUnit).Width(220).Radius(9)
+					sf := ui.SearchField(c, &live.query).Label("频道搜索").Placeholder("搜索" + kindUnit).Width(230).Radius(999)
 					sfBorder := p.border
 					if sf.Hovered() {
 						sfBorder = p.borderControl
 					}
 					sf.Border(1, sf.AnimateColor("live-sf-bd", sfBorder, animColor))
-					sf.Background(ui.RGBA(255, 255, 255, 0.03))
+					if p.reduceTransparency {
+						sf.Background(p.surface)
+					} else {
+						sf.Material(p.searchMat)
+					}
 					if sf.Changed() {
 						live.channelList = ui.ListState{}
 					}
@@ -1511,7 +1533,7 @@ func (a *app) liveView(c *ui.Context) {
 				})
 			}
 			indices := live.filteredChannels(true)
-		indices = a.liveDisplayIndices(indices)
+			indices = a.liveDisplayIndices(indices)
 			if len(indices) == 0 {
 				title, hint := "没有找到匹配的频道", "可以清空当前筛选条件，查看全部频道。"
 				if live.radioOnly {

@@ -397,8 +397,11 @@ func (a *app) homeView(c *ui.Context) {
 		})
 	}
 	ui.Scroll(c).Key("home-scroll").Label("首页内容").Fill().Gap(14).ScrollbarStyle(scrollbarStyle(p)).Children(func() {
-		ui.Column(c).FillWidth().Padding(0, scrollGutter, 2, 0).Gap(3).Children(func() {
-			ui.Text(c, "首页").FontSize(30).Bold().LetterSpacing(-0.4).SingleLine()
+		ui.Column(c).FillWidth().Padding(0, scrollGutter, 2, 0).Gap(6).Children(func() {
+			ui.Text(c, "今晚看什么").FontSize(artMicro).Bold().LetterSpacing(2.6).
+				TextColor(p.accentLightText).SingleLine()
+			ui.Text(c, "首页").FontSize(34).Bold().LetterSpacing(-1.2).
+				TextShadow(0, 10, 26, ui.RGBA(0, 0, 0, 0.34)).SingleLine()
 			subtitle := "从豆瓣热榜挑一部，或在片库里直接搜索"
 			switch {
 			case hasCW && hasFav:
@@ -578,7 +581,7 @@ func (a *app) discoveryView(c *ui.Context) {
 	list.grid.Selected = &list.selected
 	list.grid.Key = func(i int) any { return list.feed.Subjects[i].ID }
 	list.grid.Label = func(i int) string { return "查找影片 " + list.feed.Subjects[i].Title }
-	grid := ui.GridView(c.Key("discovery-grid-"+string(kind)), &list.grid, len(list.feed.Subjects), 152, 252, func(i int) {
+	grid := ui.GridView(c.Key("discovery-grid-"+string(kind)), &list.grid, len(list.feed.Subjects), 160, 268, func(i int) {
 		subject := list.feed.Subjects[i]
 		badge := discoveryBadge(kind, subject)
 		card := a.videoCard(c, catalog.Video{ID: catalog.ID(subject.ID), Name: subject.Title, Pic: subject.Cover, Remarks: subject.Episodes}, badge, false)

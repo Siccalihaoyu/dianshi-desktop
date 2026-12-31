@@ -1301,7 +1301,7 @@ func (a *app) smbWorksView(c *ui.Context) {
 		}
 		a.playSMBFile(a.mustSMB(), work.Path, work.Title, "正片", work.Name, a.smbPoster(a.smb.activeID, work.Key), a.smbResumeAt(a.smb.activeID, work.Path))
 	}
-	grid := ui.GridView(c, &m.grid, len(works), 152, 252, func(i int) {
+	grid := ui.GridView(c, &m.grid, len(works), 160, 268, func(i int) {
 		work := works[i]
 		video := a.smbWorkVideo(a.smb.activeID, work)
 		card := a.videoCard(c, video, "", false).Label(video.Name).Tooltip(video.Name).Role(ui.RoleButton)

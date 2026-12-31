@@ -1215,7 +1215,6 @@ func seekAbsf(v float32) float32 {
 	return v
 }
 
-
 func clampPreviewDecodeTarget(target, duration time.Duration) time.Duration {
 	if target < 0 {
 		target = 0

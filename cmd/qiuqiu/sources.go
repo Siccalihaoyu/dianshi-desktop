@@ -140,6 +140,14 @@ func (a *app) sourcesView(c *ui.Context) {
 	}
 
 	ui.Column(c).Fill().Gap(12).Children(func() {
+		ui.Column(c).Gap(5).Padding(0, scrollGutter, 0, 0).Children(func() {
+			ui.Text(c, "SOURCES").FontSize(artMicro).Bold().LetterSpacing(2.6).
+				TextColor(p.accentLightText).SingleLine()
+			ui.Text(c, "片源管理").FontSize(artH1).Bold().LetterSpacing(-0.8).
+				TextShadow(0, 8, 22, ui.RGBA(0, 0, 0, 0.30)).SingleLine()
+			ui.Text(c, "站点健康、网盘授权和直播源都在这一页。").
+				FontSize(artBody).TextColor(p.textMuted).SingleLine()
+		})
 		ui.Row(c).FillWidth().Padding(0, scrollGutter, 0, 0).Wrap().Gap(10).AlignItems(ui.Center).Justify(ui.SpaceBetween).Children(func() {
 			ui.Row(c).Gap(20).AlignItems(ui.End).Children(func() {
 				if underlineTab(c, "sources-pillar", "sources-tab-vod", vodTabText, a.sourcesTab == 0).Label("影视点播").Clicked() {
@@ -290,7 +298,7 @@ func (a *app) sourcesVODTab(c *ui.Context, stats sourcesSiteStats) {
 			surfaceCard(func() {
 				ui.Row(c).FillWidth().Wrap().Gap(12).AlignItems(ui.Center).Justify(ui.SpaceBetween).Children(func() {
 					ui.Row(c).Wrap().Gap(16).AlignItems(ui.Center).Children(func() {
-						ui.Text(c, "可用站点").FontSize(15.5).Bold()
+						ui.Text(c, "可用站点").FontSize(17).Bold().LetterSpacing(-0.2)
 						ui.Row(c).Gap(14).AlignItems(ui.End).Children(func() {
 							if underlineTab(c, "sources-filter", "sources-filter-all", fmt.Sprintf("全部 (%d)", stats.allVisible), a.sourcesSiteFilter == 0).Label("全部").Clicked() {
 								a.sourcesSiteFilter = 0
@@ -480,7 +488,7 @@ func (a *app) sourceBackupList(c *ui.Context, live bool) {
 	busy := a.running(jobSourceProfile) || a.running(jobConfig) || a.running(jobLive)
 	ui.Box(c).FillWidth().Height(1).Background(p.divider).PassThrough()
 	ui.Row(c).FillWidth().Gap(8).AlignItems(ui.Center).Children(func() {
-		ui.Text(c, "其它片源").FontSize(13.5).Bold().Grow(1)
+		ui.Text(c, "其它片源").FontSize(15).Bold().LetterSpacing(-0.1).Grow(1)
 		if glassButton(c, "添加备用").Disabled(busy).Clicked() {
 			a.openSourceBackupDialog(live)
 		}

@@ -240,7 +240,7 @@ func (a *app) runLogoWorkers() {
 				}
 				streak = 0
 
-				file := thumbDigest("logo|" + name) + ".png"
+				file := thumbDigest("logo|"+name) + ".png"
 				if err := os.WriteFile(filepath.Join(dir, file), body, 0o644); err != nil {
 					continue
 				}

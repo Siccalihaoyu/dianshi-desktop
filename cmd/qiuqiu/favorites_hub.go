@@ -148,38 +148,47 @@ func (a *app) favoritesCategoryTabs(c *ui.Context) {
 		{favCategoryMusic, "音乐", "首"},
 	}
 	current := a.favCategory()
-	ui.Row(c).FillWidth().Padding(0, scrollGutter, 0, 0).AlignItems(ui.End).Gap(18).Children(func() {
-		ui.Text(c, "收藏").FontSize(26).Bold().SingleLine()
-		ui.ScrollHorizontal(c).Grow(1).MinWidth(0).Gap(8).Scrollbars(false).Children(func() {
-			for _, spec := range specs {
-				spec := spec
-				selected := spec.id == current
-				btn := ui.ButtonBase(c.Key("fav-cat-"+spec.id)).Height(34).Padding(0, 14).Radius(10).
-					Gap(6).AlignItems(ui.Center).Cursor(ui.CursorPointer).
-					Label(fmt.Sprintf("收藏分类 %s", spec.label))
-				bg := p.controlBg
-				border := p.borderControl
-				fg := p.textMuted
-				countFg := p.textFaint
-				if selected {
-					bg, border, fg, countFg = p.accentSoft, p.accentBorder, p.accentLightText, p.accentLightText
-				} else if btn.Hovered() {
-					bg, border, fg = p.surfaceHover, p.borderControl, p.text
-				}
-				animFg := animateButtonChrome(btn, "favcat", bg, border, fg)
-				applyPressPose(btn)
-				btn.Children(func() {
-					if spec.id == favCategoryTV {
-						ui.Icon(c, iconStarFilled).Size(12, 12).TextColor(animFg).PassThrough()
+	ui.Column(c).FillWidth().Padding(0, scrollGutter, 0, 0).Gap(12).Children(func() {
+		ui.Column(c).Gap(5).Children(func() {
+			ui.Text(c, "COLLECTION").FontSize(artMicro).Bold().LetterSpacing(2.6).
+				TextColor(p.accentLightText).SingleLine()
+			ui.Text(c, "收藏").FontSize(artH1).Bold().LetterSpacing(-0.8).
+				TextShadow(0, 8, 22, ui.RGBA(0, 0, 0, 0.30)).SingleLine()
+			ui.Text(c, "追剧、电视台和音乐收藏，都收在这一页。").FontSize(artBody).
+				TextColor(p.textMuted).SingleLine()
+		})
+		ui.Row(c).FillWidth().AlignItems(ui.Center).Gap(18).Children(func() {
+			ui.ScrollHorizontal(c).Grow(1).MinWidth(0).Gap(8).Scrollbars(false).Children(func() {
+				for _, spec := range specs {
+					spec := spec
+					selected := spec.id == current
+					btn := ui.ButtonBase(c.Key("fav-cat-"+spec.id)).Height(34).Padding(0, 14).Radius(999).
+						Gap(6).AlignItems(ui.Center).Cursor(ui.CursorPointer).
+						Label(fmt.Sprintf("收藏分类 %s", spec.label))
+					bg := ui.RGBA(255, 255, 255, 0.035)
+					border := p.borderControl
+					fg := p.textMuted
+					countFg := p.textFaint
+					if selected {
+						bg, border, fg, countFg = p.accentSoft, p.accentBorder, p.accentLightText, p.accentLightText
+					} else if btn.Hovered() {
+						bg, border, fg = p.surfaceHover, p.borderControl, p.text
 					}
-					ui.Text(c, spec.label).FontSize(13).Bold().TextColor(animFg).SingleLine().PassThrough()
-					ui.Text(c, fmt.Sprintf("%d %s", counts[spec.id], spec.unit)).FontSize(11.5).
-						FontFeatures("tnum").TextColor(countFg).SingleLine().PassThrough()
-				})
-				if btn.Clicked() && !selected {
-					a.favCategoryID = spec.id
+					animFg := animateButtonChrome(btn, "favcat", bg, border, fg)
+					applyPressPose(btn)
+					btn.Children(func() {
+						if spec.id == favCategoryTV {
+							ui.Icon(c, iconStarFilled).Size(12, 12).TextColor(animFg).PassThrough()
+						}
+						ui.Text(c, spec.label).FontSize(12.5).Bold().TextColor(animFg).SingleLine().PassThrough()
+						ui.Text(c, fmt.Sprintf("%d %s", counts[spec.id], spec.unit)).FontSize(11).
+							FontFeatures("tnum").TextColor(countFg).SingleLine().PassThrough()
+					})
+					if btn.Clicked() && !selected {
+						a.favCategoryID = spec.id
+					}
 				}
-			}
+			})
 		})
 	})
 }

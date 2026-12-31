@@ -193,33 +193,32 @@ func (a *app) musicArtistView(c *ui.Context, p appPalette) {
 							break
 						}
 						card := ui.Column(c.Key(fmt.Sprintf("artist-al-%s-%d", al.ID, i))).Width(180).Shrink(0).Gap(7).
-						Cursor(ui.CursorPointer).Label("打开专辑 " + al.Name)
-					card.Children(func() {
-						art := ui.Box(c).Size(180, 180).Radius(12).Clip().Background(p.surfaceSubtle)
-						art.Children(func() {
-							applyPosterImage(c, art, a.poster(c, al.Cover))
+							Cursor(ui.CursorPointer).Label("打开专辑 " + al.Name)
+						card.Children(func() {
+							art := ui.Box(c).Size(180, 180).Radius(12).Clip().Background(p.surfaceSubtle)
+							art.Children(func() {
+								applyPosterImage(c, art, a.poster(c, al.Cover))
+							})
+							nameColor := p.text
+							if card.Hovered() {
+								nameColor = p.accentLightText
+							}
+							ui.Text(c, truncateMusicLabel(al.Name, 14)).FontSize(12.5).TextColor(nameColor).
+								SingleLine().Width(180)
+							year := ""
+							if al.Year > 0 {
+								year = fmt.Sprintf("%d", al.Year)
+							}
+							if year != "" {
+								ui.Text(c, year).FontSize(11).TextColor(p.textFaint).SingleLine()
+							}
 						})
-						nameColor := p.text
-						if card.Hovered() {
-							nameColor = p.accentLightText
+						if card.Clicked() {
+							a.openMusicAlbum(al.ID)
 						}
-						ui.Text(c, truncateMusicLabel(al.Name, 14)).FontSize(12.5).TextColor(nameColor).
-							SingleLine().Width(180)
-						year := ""
-						if al.Year > 0 {
-							year = fmt.Sprintf("%d", al.Year)
-						}
-						if year != "" {
-							ui.Text(c, year).FontSize(11).TextColor(p.textFaint).SingleLine()
-						}
-					})
-					if card.Clicked() {
-						a.openMusicAlbum(al.ID)
-					}
 					}
 				})
 			}
 		})
 	})
 }
-

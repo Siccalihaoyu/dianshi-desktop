@@ -93,8 +93,8 @@ type app struct {
 	favLiveRetryAt    time.Time
 	// startTab is the tab to reopen once the configuration lands (routeKind+1,
 	// 0 = none), so DIANSHI_START_TAB survives an in-flight source refresh.
-	startTab   int
-	startTabAt time.Time
+	startTab          int
+	startTabAt        time.Time
 	history           historyStore
 	localPoster       localPosterState
 	share             shareState

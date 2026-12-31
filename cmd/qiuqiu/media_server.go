@@ -999,7 +999,7 @@ func (a *app) mediaLibraryView(c *ui.Context) {
 			}
 			return items[i].ID
 		}
-		grid := ui.GridView(c, &m.grid, len(items), 152, 252, func(i int) {
+		grid := ui.GridView(c, &m.grid, len(items), 160, 268, func(i int) {
 			item := items[i]
 			video := mediaItemVideo(item, m.activeID)
 			name := videoTitle(video)

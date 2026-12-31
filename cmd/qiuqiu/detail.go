@@ -35,22 +35,22 @@ var titlePriorityWait = 5 * time.Second
 // titlePage is one title and the sites that have it. Its session belongs to
 // the source on show, and serves the player while an episode plays.
 type titlePage struct {
-	name, pic        string
-	score            string            // Douban score, when the opener knew one
-	seeds            []library.Item    // sources known when the page opened
-	sourceScan       *libraryScan      // this title's independent source lookup
-	failed           map[string]string // source → why it could not be read
-	auto             bool              // open the first source that reads
-	searchFallback   bool              // a saved source may have disappeared
-	routeNote        string            // UI-thread note once a saved play had to change lines
-	routeExhausted   []string          // lines already rejected while resolving that play
-	pending          library.Item      // the source being read
-	item             library.Item      // the source on show
-	session          source.Session
-	detail           *catalog.Detail
-	line             int  // chosen play line
-	chunk            int  // chosen range of episodes
-	synopsisExpanded bool      // whether full description is expanded
+	name, pic         string
+	score             string            // Douban score, when the opener knew one
+	seeds             []library.Item    // sources known when the page opened
+	sourceScan        *libraryScan      // this title's independent source lookup
+	failed            map[string]string // source → why it could not be read
+	auto              bool              // open the first source that reads
+	searchFallback    bool              // a saved source may have disappeared
+	routeNote         string            // UI-thread note once a saved play had to change lines
+	routeExhausted    []string          // lines already rejected while resolving that play
+	pending           library.Item      // the source being read
+	item              library.Item      // the source on show
+	session           source.Session
+	detail            *catalog.Detail
+	line              int       // chosen play line
+	chunk             int       // chosen range of episodes
+	synopsisExpanded  bool      // whether full description is expanded
 	priorityWaitUntil time.Time // give a priority source this long to answer before auto-opening
 }
 
@@ -1155,16 +1155,24 @@ func (a *app) detailView(c *ui.Context) {
 
 	ui.Box(c).Fill().Children(func() {
 		if !p.reduceTransparency {
-			ambient := ui.Box(c.Key("detail-ambient")).Absolute().Top(0).Left(0).Right(0).Height(310).ZIndex(-1).Clip().PassThrough()
+			ambient := ui.Box(c.Key("detail-ambient")).Absolute().Top(0).Left(0).Right(0).Height(380).ZIndex(-1).Clip().PassThrough()
 			ambient.Children(func() {
-				applyAmbientPoster(c, ambient, posterSrc, 0.28, 46, ui.LinearGradient{
+				applyAmbientPoster(c, ambient, posterSrc, 0.34, 54, ui.LinearGradient{
 					Angle: 180,
 					Stops: []ui.GradientStop{
 						{Color: ui.RGBA(0, 0, 0, 1), At: 0},
-						{Color: ui.RGBA(0, 0, 0, 0.52), At: 0.55},
+						{Color: ui.RGBA(0, 0, 0, 0.46), At: 0.5},
 						{Color: ui.Transparent, At: 1},
 					},
 				})
+				// A single violet breath over the key art keeps the page on the
+				// house colour instead of the poster's own palette.
+				ui.Box(c.Key("detail-ambient-tint")).Absolute().Top(0).Left(0).Right(0).Bottom(0).
+					LinearGradient(ui.LinearGradient{Angle: 130, Stops: []ui.GradientStop{
+						{Color: p.accent.Alpha(0.20), At: 0},
+						{Color: p.accent.Alpha(0.05), At: 0.44},
+						{Color: p.gold.Alpha(0.05), At: 1},
+					}}).PassThrough()
 			})
 		}
 		ui.Scroll(c.Key("detail-scroll")).Fill().Padding(62, 24, 24, 24).Gap(18).ScrollbarStyle(scrollbarStyle(p)).Children(func() {
@@ -1233,15 +1241,18 @@ func detailScoreBadge(c *ui.Context, p appPalette, score string) {
 func (a *app) detailHero(c *ui.Context, t *titlePage, posterSrc ui.ImageSource) {
 	p := paletteFor(c)
 
-	ui.Row(c).FillWidth().Gap(22).AlignItems(ui.Start).Children(func() {
-		posterBox := ui.Box(c).Size(168, 248).Radius(18).Clip().Shrink(0).
-			Background(p.cardPlaceholder).Border(1, ui.RGBA(255, 255, 255, 0.13)).
-			Shadow(0, 18, 38, 0, ui.RGBA(0, 0, 0, 0.50))
+	ui.Row(c).FillWidth().Gap(26).AlignItems(ui.Start).Children(func() {
+		posterBox := ui.Box(c).Size(176, 262).Radius(20).Clip().Shrink(0).
+			Background(p.cardPlaceholder).Border(1, ui.RGBA(255, 255, 255, 0.14)).
+			Shadow(0, 22, 44, 0, ui.RGBA(0, 0, 0, 0.54)).
+			Shadow(0, 16, 40, 0, p.accent.Alpha(0.20)).
+			InsetShadow(0, 1, 0, 0, ui.RGBA(255, 255, 255, 0.09))
 		posterBox.Children(func() {
 			applyPosterImage(c, posterBox, posterSrc)
 		})
-		ui.Column(c).Grow(1).MinWidth(0).Gap(10).Children(func() {
-			ui.Text(c, t.name).FontSize(32).Bold().LetterSpacing(-0.4)
+		ui.Column(c).Grow(1).MinWidth(0).Gap(11).Children(func() {
+			ui.Text(c, t.name).FontSize(34).Bold().LetterSpacing(-0.8).
+				TextShadow(0, 8, 22, ui.RGBA(0, 0, 0, 0.34))
 			if t.detail == nil {
 				loading := a.detailLoading(t)
 				if t.score != "" || loading {

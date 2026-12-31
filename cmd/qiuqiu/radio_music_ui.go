@@ -21,12 +21,12 @@ type musicHub struct {
 	artists      []string
 	artistsTried bool
 
-	mu           sync.Mutex
-	homeOnce     bool
-	homeLoading  bool
-	homeErr      string
-	recommended  []musicPlaylist
-	charts       []musicPlaylist
+	mu          sync.Mutex
+	homeOnce    bool
+	homeLoading bool
+	homeErr     string
+	recommended []musicPlaylist
+	charts      []musicPlaylist
 
 	openID      string
 	openName    string
@@ -65,10 +65,10 @@ type musicHub struct {
 	// Player chrome: the stage can be minimised to a bar at the bottom of the
 	// window, the queue can be opened over it, and playback honours a loop mode.
 	mini          bool
-	skipLeft      int // auto-skips left before a queue gives up
-	queueRevealID  string // last track the queue scrolled to
-	dotsID         string
-	dotsSince      time.Time
+	skipLeft      int    // auto-skips left before a queue gives up
+	queueRevealID string // last track the queue scrolled to
+	dotsID        string
+	dotsSince     time.Time
 	miniFadeUntil time.Time
 	queueOpen     bool
 	loopMode      int
@@ -299,7 +299,7 @@ func (a *app) musicView(c *ui.Context) {
 func (a *app) musicArtistCircle(c *ui.Context, artist string) {
 	p := paletteFor(c)
 	tintA, tintB := musicCoverTints(artist)
-	cell := ui.Column(c.Key("music-artist-"+artist)).Width(88).Height(106).Shrink(0).Gap(7).
+	cell := ui.Column(c.Key("music-artist-" + artist)).Width(88).Height(106).Shrink(0).Gap(7).
 		AlignItems(ui.Center).Cursor(ui.CursorPointer).Label("搜索 " + artist).Tooltip("搜索 " + artist + " 的歌")
 	cell.Children(func() {
 		disc := ui.Box(c).Size(80, 80).Radius(40).Clip()
@@ -374,12 +374,12 @@ func (a *app) musicSiteCard(c *ui.Context, entry library.Entry, index int) {
 // musicCoverTints derives a stable two-stop cover gradient from the site name.
 func musicCoverTints(name string) (ui.Color, ui.Color) {
 	pairs := [...][6]uint8{
-		{232, 154, 74, 120, 48, 96},   // amber → plum
-		{64, 120, 160, 28, 62, 96},    // steel blue → deep navy
-		{150, 92, 168, 62, 40, 96},    // violet → indigo
-		{70, 140, 120, 26, 74, 72},    // jade → forest
-		{190, 96, 96, 104, 36, 60},    // brick → wine
-		{96, 108, 168, 40, 44, 92},    // periwinkle → slate
+		{232, 154, 74, 120, 48, 96}, // amber → plum
+		{64, 120, 160, 28, 62, 96},  // steel blue → deep navy
+		{150, 92, 168, 62, 40, 96},  // violet → indigo
+		{70, 140, 120, 26, 74, 72},  // jade → forest
+		{190, 96, 96, 104, 36, 60},  // brick → wine
+		{96, 108, 168, 40, 44, 92},  // periwinkle → slate
 	}
 	var hash uint32 = 2166136261
 	for _, r := range name {
@@ -424,6 +424,3 @@ func (a *app) musicRadioCrossLink(c *ui.Context) {
 		a.live.resetLists = true
 	}
 }
-
-
-

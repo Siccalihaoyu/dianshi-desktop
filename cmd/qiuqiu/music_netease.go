@@ -143,11 +143,11 @@ func musicPlaylistDetail(id string) (*musicPlaylist, error) {
 	}
 	var payload struct {
 		Playlist struct {
-			ID          flexID `json:"id"`
-			Name        string `json:"name"`
-			CoverImgURL string `json:"coverImgUrl"`
+			ID          flexID  `json:"id"`
+			Name        string  `json:"name"`
+			CoverImgURL string  `json:"coverImgUrl"`
 			PlayCount   float64 `json:"playCount"`
-			TrackCount  int    `json:"trackCount"`
+			TrackCount  int     `json:"trackCount"`
 			Tracks      []struct {
 				ID   flexID `json:"id"`
 				Name string `json:"name"`
@@ -266,9 +266,9 @@ func musicBoard() ([]musicPlaylist, []musicPlaylist, error) {
 		}
 		var payload struct {
 			Result []struct {
-				ID        flexID `json:"id"`
-				Name      string `json:"name"`
-				PicURL    string `json:"picUrl"`
+				ID        flexID  `json:"id"`
+				Name      string  `json:"name"`
+				PicURL    string  `json:"picUrl"`
 				PlayCount float64 `json:"playCount"`
 			} `json:"result"`
 		}
@@ -296,9 +296,9 @@ func musicBoard() ([]musicPlaylist, []musicPlaylist, error) {
 		}
 		var payload struct {
 			List []struct {
-				ID        flexID `json:"id"`
-				Name      string `json:"name"`
-				CoverImg  string `json:"coverImgUrl"`
+				ID        flexID  `json:"id"`
+				Name      string  `json:"name"`
+				CoverImg  string  `json:"coverImgUrl"`
 				PlayCount float64 `json:"playCount"`
 			} `json:"list"`
 		}
@@ -393,4 +393,3 @@ func musicDurationLabel(seconds int) string {
 	}
 	return fmt.Sprintf("%d:%02d", seconds/60, seconds%60)
 }
-

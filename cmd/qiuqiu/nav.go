@@ -582,9 +582,10 @@ func (a *app) sidebar(c *ui.Context) {
 				tile.Children(func() {
 					ui.Image(c, sidebarLogo).Size(23, 23).Fit(ui.Contain).PassThrough()
 				})
-				ui.Column(c).Gap(2).PassThrough().Children(func() {
-					ui.Text(c, "电视").FontSize(18).Bold().LetterSpacing(0.4).SingleLine()
-					ui.Text(c, "直播 · 电台 · 音乐").FontSize(9).TextColor(p.textFaint).SingleLine()
+				ui.Column(c).Gap(3).PassThrough().Children(func() {
+					ui.Text(c, "电视").FontSize(18).Bold().LetterSpacing(0.6).SingleLine()
+					ui.Text(c, "LIVE · RADIO · MUSIC").FontSize(8).Bold().LetterSpacing(1.1).
+						TextColor(p.textFaint).SingleLine()
 				})
 				ui.Spacer(c)
 				if a.sidebarCollapseButton(c).Clicked() {
@@ -658,7 +659,11 @@ func (a *app) sidebar(c *ui.Context) {
 			return
 		}
 		ui.Box(c.Key("sidebar-footer-rule")).FillWidth().Padding(8, 11, 8, 11).PassThrough().Children(func() {
-			ui.Box(c).FillWidth().Height(1).Background(p.divider).PassThrough()
+			ui.Box(c).FillWidth().Height(1).LinearGradient(ui.LinearGradient{Angle: 90, Stops: []ui.GradientStop{
+				{Color: ui.RGBA(255, 255, 255, 0), At: 0},
+				{Color: ui.RGBA(255, 255, 255, 0.10), At: 0.45},
+				{Color: ui.RGBA(255, 255, 255, 0.02), At: 1},
+			}}).PassThrough()
 		})
 		sourcesBtn := sidebarUtilityTabRow(c, routeSources, "片源管理", current == routeSources)
 		skinBtn := sidebarUtilityTabRow(c, routeAppearance, "外观", current == routeAppearance)
@@ -1106,12 +1111,23 @@ func (a *app) statusView(c *ui.Context) {
 		return
 	}
 	p := paletteFor(c)
-	toast := ui.Row(c.Key("status-toast")).Absolute().Right(16).Bottom(16).MaxWidth(640).Padding(9, 14).Gap(10).
-		Radius(16).AlignItems(ui.Center).Transition(transToast)
+	toast := ui.Row(c.Key("status-toast")).Absolute().Right(16).Bottom(16).MaxWidth(640).Padding(10, 16).Gap(11).
+		Radius(20).AlignItems(ui.Center).Transition(transToast).
+		Border(1, ui.RGBA(255, 255, 255, 0.10)).
+		Shadow(0, 18, 40, -10, ui.RGBA(0, 0, 0, 0.50)).
+		InsetShadow(0, 1, 0, 0, ui.RGBA(255, 255, 255, 0.07))
 	applyPane(toast, p, p.dialogMat)
 	toast.Children(func() {
+		// A live dot turns a plain sentence into a system message: accent while
+		// something is in flight, mint when the action is done.
+		dot := p.success
+		if busy {
+			dot = p.accent
+		}
+		ui.Box(c).Size(6, 6).Radius(3).Background(dot).
+			Shadow(0, 0, 8, 0, dot.Alpha(0.6)).Shrink(0).PassThrough()
 		if a.status != "" {
-			ui.Text(c, a.status).Selectable().Grow(1).ContentTransition(ctReplace)
+			ui.Text(c, a.status).FontSize(13).Selectable().Grow(1).ContentTransition(ctReplace)
 		}
 		if !busy && a.toast.undoFn != nil {
 			undoLabel := a.toast.undoLabel
@@ -1181,5 +1197,3 @@ func (a *app) linkDialog(c *ui.Context) {
 		})
 	})
 }
-
-

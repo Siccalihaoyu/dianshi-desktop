@@ -40,10 +40,13 @@ func (a *app) appearanceView(c *ui.Context) {
 		cols = 4
 	}
 	ui.Column(c.Key("appearance-page")).Fill().Gap(16).Children(func() {
-		ui.Column(c).Gap(5).Children(func() {
-			ui.Text(c, "外观").FontSize(22).Bold().TextColor(p.text).SingleLine()
+		ui.Column(c).Gap(4).Children(func() {
+			ui.Text(c, "APPEARANCE").FontSize(artMicro).Bold().LetterSpacing(2.6).
+				TextColor(p.accentLightText).SingleLine()
+			ui.Text(c, "外观").FontSize(artH1).Bold().LetterSpacing(-0.8).
+				TextShadow(0, 8, 22, ui.RGBA(0, 0, 0, 0.30)).SingleLine()
 			ui.Text(c, "外观中心的皮肤都在这里：布局与操作一行不动，只换配色、圆角与背景。").
-				FontSize(12.5).TextColor(p.textMuted).SingleLine()
+				FontSize(artBody).TextColor(p.textMuted).SingleLine()
 		})
 		ui.Scroll(c.Key("appearance-scroll")).Fill().Gap(14).ScrollbarStyle(scrollbarStyle(p)).Children(func() {
 			for start := 0; start < len(appSkins); start += cols {
@@ -103,15 +106,15 @@ func (a *app) appearanceTile(c *ui.Context, p appPalette, s *skinSpec) {
 				Radius(4).Background(sp.text.Alpha(0.55)).PassThrough()
 			ui.Box(c).Absolute().Left(82).Bottom(33).Width(30).Height(7).
 				Radius(4).Background(sp.textMuted.Alpha(0.55)).PassThrough()
+			if selected {
+				ui.Text(c, "使用中").FontSize(10).Bold().TextColor(p.accentLightText).
+					Absolute().Top(8).Right(8).Padding(1, 7).Radius(999).Shrink(0).
+					Background(p.accentSoft).Border(1, p.accentPillBorder).PassThrough()
+			}
 		})
 		ui.Text(c, s.Name).FontSize(12.5).Bold().TextColor(p.text).SingleLine().Width(158)
 		ui.Row(c).FillWidth().Gap(6).AlignItems(ui.Center).Children(func() {
 			ui.Text(c, s.Tag).FontSize(11).TextColor(p.textFaint).SingleLine().Grow(1)
-			if selected {
-				ui.Text(c, "使用中").FontSize(10).Bold().TextColor(p.accentLightText).
-					Padding(1, 6).Radius(5).Shrink(0).
-					Background(p.accentSoft).Border(1, p.accentPillBorder).PassThrough()
-			}
 		})
 	})
 	if tile.Clicked() {

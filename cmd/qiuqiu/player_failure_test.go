@@ -34,23 +34,23 @@ type unknownSizeMediaPlayer struct {
 	err     error
 }
 
-func (p *unknownSizeMediaPlayer) Play()                      { p.playing = true }
-func (p *unknownSizeMediaPlayer) Pause()                     { p.playing = false }
-func (p *unknownSizeMediaPlayer) Playing() bool              { return p.playing }
-func (p *unknownSizeMediaPlayer) Ended() bool                { return false }
-func (p *unknownSizeMediaPlayer) Ready() bool                { return false }
-func (p *unknownSizeMediaPlayer) Buffering() bool            { return false }
-func (p *unknownSizeMediaPlayer) Size() (int, int)           { return 0, 0 }
-func (p *unknownSizeMediaPlayer) Duration() time.Duration    { return p.dur }
-func (p *unknownSizeMediaPlayer) Position() time.Duration    { return p.pos }
-func (p *unknownSizeMediaPlayer) Seek(d time.Duration)       { p.pos = d }
-func (p *unknownSizeMediaPlayer) Rate() float64              { return p.rate }
-func (p *unknownSizeMediaPlayer) SetRate(r float64)          { p.rate = r }
-func (p *unknownSizeMediaPlayer) Volume() float64            { return p.vol }
-func (p *unknownSizeMediaPlayer) SetVolume(v float64)        { p.vol = v }
-func (p *unknownSizeMediaPlayer) SetMuted(m bool)            { p.muted = m }
-func (p *unknownSizeMediaPlayer) Err() error                 { return p.err }
-func (p *unknownSizeMediaPlayer) Close()                     {}
+func (p *unknownSizeMediaPlayer) Play()                   { p.playing = true }
+func (p *unknownSizeMediaPlayer) Pause()                  { p.playing = false }
+func (p *unknownSizeMediaPlayer) Playing() bool           { return p.playing }
+func (p *unknownSizeMediaPlayer) Ended() bool             { return false }
+func (p *unknownSizeMediaPlayer) Ready() bool             { return false }
+func (p *unknownSizeMediaPlayer) Buffering() bool         { return false }
+func (p *unknownSizeMediaPlayer) Size() (int, int)        { return 0, 0 }
+func (p *unknownSizeMediaPlayer) Duration() time.Duration { return p.dur }
+func (p *unknownSizeMediaPlayer) Position() time.Duration { return p.pos }
+func (p *unknownSizeMediaPlayer) Seek(d time.Duration)    { p.pos = d }
+func (p *unknownSizeMediaPlayer) Rate() float64           { return p.rate }
+func (p *unknownSizeMediaPlayer) SetRate(r float64)       { p.rate = r }
+func (p *unknownSizeMediaPlayer) Volume() float64         { return p.vol }
+func (p *unknownSizeMediaPlayer) SetVolume(v float64)     { p.vol = v }
+func (p *unknownSizeMediaPlayer) SetMuted(m bool)         { p.muted = m }
+func (p *unknownSizeMediaPlayer) Err() error              { return p.err }
+func (p *unknownSizeMediaPlayer) Close()                  {}
 func (p *unknownSizeMediaPlayer) View(c *ui.Context) ui.Element {
 	return ui.Box(c).Background(ui.RGB(9, 10, 13))
 }

@@ -32,10 +32,10 @@ var (
 	// Shared floating chrome baseline derived from the native bottom playback dock
 	// so the playback bar and floating episode panel use the exact same Glass,
 	// tint, opacity, border, radius, and shadow.
-	playerFloatingGlass  = glass.Glass{Style: glass.Clear, Tint: ui.RGBA(9, 15, 31, 0.66)}
-	playerFloatingSolid  = ui.RGBA(14, 18, 32, 0.94)
-	playerFloatingBorder = ui.RGBA(255, 255, 255, 0.12)
-	playerFloatingShadow = ui.RGBA(0, 0, 0, 0.44)
+	playerFloatingGlass  = glass.Glass{Style: glass.Clear, Tint: ui.RGBA(11, 9, 22, 0.68)}
+	playerFloatingSolid  = ui.RGBA(15, 12, 26, 0.95)
+	playerFloatingBorder = ui.RGBA(255, 255, 255, 0.14)
+	playerFloatingShadow = ui.RGBA(0, 0, 0, 0.52)
 
 	panelScrollbar = ui.ScrollbarStyle{
 		TrackWidth: 6,
@@ -61,7 +61,8 @@ func stylePlayerFloatingSurface(c *ui.Context, el ui.Element) ui.Element {
 	}
 	el = el.Radius(playerFloatingRadius).
 		Border(1, border).
-		Shadow(0, 14, 34, -8, playerFloatingShadow).
+		Shadow(0, 18, 40, -10, playerFloatingShadow).
+		InsetShadow(0, 1, 0, 0, ui.RGBA(255, 255, 255, 0.08)).
 		TextColor(playerText)
 	if prefs.ReduceTransparency {
 		return el.Background(playerFloatingSolid)
@@ -77,7 +78,8 @@ func stylePlayerFloatingPill(c *ui.Context, el ui.Element, radius float32, inter
 	}
 	el = el.Radius(radius).
 		Border(1, border).
-		Shadow(0, 10, 26, -8, playerFloatingShadow).
+		Shadow(0, 12, 30, -8, playerFloatingShadow).
+		InsetShadow(0, 1, 0, 0, ui.RGBA(255, 255, 255, 0.07)).
 		TextColor(playerText)
 	if prefs.ReduceTransparency {
 		return el.Background(playerFloatingSolid)

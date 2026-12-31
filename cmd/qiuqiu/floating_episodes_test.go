@@ -22,10 +22,10 @@ import (
 )
 
 type cinema16x9Video struct {
-	w, h     int
-	dur      time.Duration
-	frame    *image.RGBA
-	sent     bool
+	w, h  int
+	dur   time.Duration
+	frame *image.RGBA
+	sent  bool
 }
 
 var (
@@ -76,7 +76,7 @@ func (v *cinema16x9Video) Next() (ui.VideoFrame, error) {
 	return ui.VideoFrame{Image: v.frame, Duration: v.dur}, nil
 }
 
-func (v *cinema16x9Video) Rewind() error         { v.sent = false; return nil }
+func (v *cinema16x9Video) Rewind() error           { v.sent = false; return nil }
 func (v *cinema16x9Video) Duration() time.Duration { return v.dur }
 
 func makeFixtureEpisodes(count int) []catalog.Episode {

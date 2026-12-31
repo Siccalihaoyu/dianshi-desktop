@@ -807,7 +807,13 @@ func (a *app) historyView(c *ui.Context) {
 		})
 		return
 	}
-	ui.Column(c).Fill().Gap(12).Children(func() {
+	ui.Column(c).Fill().Gap(14).Children(func() {
+		ui.Column(c).FillWidth().Padding(0, scrollGutter, 0, 0).Gap(5).Children(func() {
+			ui.Text(c, "HISTORY").FontSize(artMicro).Bold().LetterSpacing(2.6).
+				TextColor(p.accentLightText).SingleLine()
+			ui.Text(c, "历史").FontSize(34).Bold().LetterSpacing(-1.2).
+				TextShadow(0, 8, 22, ui.RGBA(0, 0, 0, 0.30)).SingleLine()
+		})
 		ui.Row(c).FillWidth().Padding(0, scrollGutter, 0, 0).Gap(10).AlignItems(ui.Center).Children(func() {
 			ui.Text(c, "观看记录仅保存在本机").FontSize(listSummaryFontSize).TextColor(p.textMuted).Grow(1)
 			a.localPosterSettingsButton(c)
@@ -841,25 +847,30 @@ func (a *app) historyView(c *ui.Context) {
 func (a *app) historyRow(c *ui.Context, i int, e historyEntry) {
 	p := paletteFor(c)
 	available := a.historyAvailable(e)
-	row := ui.Row(c).Key(e.dedupKey()).FillWidth().Padding(10, 14, 10, 12).Gap(14).
+	row := ui.Row(c).Key(e.dedupKey()).FillWidth().Padding(11, 15, 11, 13).Gap(14).
 		AlignItems(ui.Center)
-	applyInteractiveSurface(row, p, 12, row.Hovered())
+	applyInteractiveSurface(row, p, 16, row.Hovered())
+	if row.Hovered() {
+		row.Shadow(0, 14, 30, 0, ui.RGBA(0, 0, 0, 0.36))
+	}
 	row.Children(func() {
 		mainArea := ui.Row(c).Grow(1).MinWidth(0).Gap(14).AlignItems(ui.Center)
 		if available {
 			mainArea.Cursor(ui.CursorPointer)
 		}
 		mainArea.Children(func() {
-			posterBox := ui.Box(c).Size(48, 68).Radius(8).Clip().Background(p.cardPlaceholder).Border(1, p.border)
+			posterBox := ui.Box(c).Size(56, 80).Radius(12).Clip().Background(p.cardPlaceholder).
+				Border(1, ui.RGBA(255, 255, 255, 0.10)).
+				Shadow(0, 8, 18, 0, ui.RGBA(0, 0, 0, 0.34))
 			posterBox.Children(func() {
 				applyPosterImage(c, posterBox, a.historyPoster(c, e))
 			})
 			ui.Column(c).Grow(1).MinWidth(0).Gap(4).Children(func() {
-				ui.Text(c, e.Name).FontSize(14).Bold().TextColor(p.text).SingleLine()
+				ui.Text(c, e.Name).FontSize(15.5).Bold().LetterSpacing(-0.2).TextColor(p.text).SingleLine()
 				ui.Text(c, e.progress()).FontSize(12).TextColor(p.textMuted).SingleLine()
 				if e.Duration > 0 {
 					progress := max(0, min(e.Position/e.Duration, 1))
-					ui.Progress(c, progress).Height(3).FillWidth().MaxWidth(260).Label("观看进度")
+					artProgress(c, "hist-progress-"+e.dedupKey(), progress).MaxWidth(150)
 				}
 				origin := e.Origin
 				originColor := p.textFaint
@@ -900,13 +911,13 @@ func (a *app) historyRow(c *ui.Context, i int, e historyEntry) {
 					}
 				}
 			case available:
-				resumeBtn := ui.ButtonBase(c.Key("hist-resume-"+e.dedupKey())).Height(34).Padding(0, 14).Gap(6).Radius(9).
+				resumeBtn := ui.ButtonBase(c.Key("hist-resume-"+e.dedupKey())).Height(34).Padding(0, 15).Gap(6).Radius(999).
 					AlignItems(ui.Center).Cursor(ui.CursorPointer).Label("继续播放 " + e.Name)
-				bg := p.accent
+				resumeBtn.LinearGradient(primaryGradient(p)).
+					Shadow(0, 6, 16, 0, p.accent.Alpha(0.28))
 				if resumeBtn.Hovered() {
-					bg = p.accentHover
+					resumeBtn.Shadow(0, 10, 22, 0, p.accent.Alpha(0.42))
 				}
-				resumeBtn.Background(resumeBtn.AnimateColor("hres-bg", bg, animColor))
 				applyPressPose(resumeBtn)
 				resumeBtn.Children(func() {
 					ui.Icon(c, iconPlay).Size(11, 11).TextColor(p.accentText).PassThrough()

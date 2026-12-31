@@ -36,14 +36,17 @@ func (a *app) musicHomeView(c *ui.Context, p appPalette) {
 	loadingID := m.loadingID
 	m.mu.Unlock()
 
-	ui.Column(c).Fill().Gap(14).Children(func() {
-		ui.Column(c).Gap(3).Children(func() {
-			ui.Text(c, "音乐").FontSize(26).Bold().SingleLine()
-			ui.Text(c, "推荐歌单、排行榜，点开就能听。").FontSize(13).TextColor(p.textMuted).SingleLine()
+	ui.Column(c).Fill().Gap(16).Children(func() {
+		ui.Column(c).Gap(6).Children(func() {
+			ui.Text(c, "MUSIC").FontSize(artMicro).Bold().LetterSpacing(2.6).
+				TextColor(p.accentLightText).SingleLine()
+			ui.Text(c, "音乐").FontSize(artH1).Bold().LetterSpacing(-0.8).
+				TextShadow(0, 8, 22, ui.RGBA(0, 0, 0, 0.30)).SingleLine()
+			ui.Text(c, "推荐歌单、排行榜，点开就能听。").FontSize(artBody).TextColor(p.textMuted).SingleLine()
 		})
 		ui.Row(c).FillWidth().Gap(10).AlignItems(ui.Center).Children(func() {
 			sf := ui.SearchField(c, &a.music.query).Label("音乐搜索").
-				Placeholder("歌名、歌手或专辑").Grow(1).MinWidth(0).Radius(10)
+				Placeholder("歌名、歌手或专辑").Grow(1).MinWidth(0).Radius(999)
 			sfBorder := p.borderControl
 			if sf.Hovered() {
 				sfBorder = ui.RGBA(255, 255, 255, 0.22)
@@ -96,7 +99,7 @@ func (a *app) musicHomeView(c *ui.Context, p appPalette) {
 				ui.Text(c, "歌单加载失败："+errText).FontSize(12.5).TextColor(p.textMuted).SingleLine()
 			}
 			if len(charts) > 0 {
-				ui.Text(c, "排行榜").FontSize(15.5).Bold().SingleLine()
+				sectionTitle(c, "排行榜", len(charts), "榜")
 				ui.Row(c).FillWidth().Gap(14).AlignItems(ui.Start).Children(func() {
 					for i, pl := range charts {
 						a.musicPlaylistCard(c, p, pl, i, true)
@@ -106,7 +109,7 @@ func (a *app) musicHomeView(c *ui.Context, p appPalette) {
 			if len(rec) > 0 {
 				recState := a.shelfState("music-recommended")
 				ui.Row(c).FillWidth().Gap(10).AlignItems(ui.Center).Children(func() {
-					ui.Text(c, "推荐歌单").FontSize(15.5).Bold().SingleLine()
+					sectionTitle(c, "推荐歌单", len(rec), "个")
 					ui.Spacer(c)
 					a.shelfArrows(c, p, "music-recommended", recState, 3*(musicCardWidth+14))
 				})
@@ -126,24 +129,34 @@ func (a *app) musicHomeView(c *ui.Context, p appPalette) {
 // musicPlaylistCard is one shelf tile: square artwork, name, play count.
 func (a *app) musicPlaylistCard(c *ui.Context, p appPalette, pl musicPlaylist, index int, chart bool) {
 	card := ui.Column(c.Key(fmt.Sprintf("music-pl-%s-%d", pl.ID, index))).Width(musicCardWidth).Shrink(0).
-		Gap(8).Cursor(ui.CursorPointer).Label("打开歌单 " + pl.Name).Tooltip(pl.Name)
+		Gap(9).Cursor(ui.CursorPointer).Label("打开歌单 " + pl.Name).Tooltip(pl.Name)
 	card.Children(func() {
-		cover := ui.Box(c).Size(musicCardCover, musicCardCover).Radius(12).Clip().
-			Background(p.surfaceSubtle)
+		cover := ui.Box(c).Size(musicCardCover, musicCardCover).Radius(16).Clip().
+			Background(p.surfaceSubtle).
+			Border(1, ui.RGBA(255, 255, 255, 0.08)).
+			Shadow(0, 12, 26, 0, ui.RGBA(0, 0, 0, 0.34)).
+			InsetShadow(0, 1, 0, 0, ui.RGBA(255, 255, 255, 0.07))
+		if card.Hovered() {
+			cover.Shadow(0, 20, 40, 0, ui.RGBA(0, 0, 0, 0.52)).
+				Shadow(0, 14, 34, 0, p.accent.Alpha(0.20))
+		}
 		cover.Children(func() {
 			applyPosterImage(c, cover, a.poster(c, pl.Cover))
 			if chart {
-				ui.Text(c, "榜").FontSize(10).Bold().TextColor(ui.RGBA(16, 14, 10, 1)).
-					Absolute().Top(8).Left(8).Padding(1, 6).Radius(5).
-					Background(p.accent).PassThrough()
+				ui.Text(c, fmt.Sprintf("%02d", index+1)).FontSize(10).Bold().
+					LetterSpacing(0.8).FontFeatures("tnum").TextColor(p.accentText).
+					Absolute().Top(8).Left(8).Padding(2, 8).Radius(999).
+					LinearGradient(primaryGradient(p)).
+					Shadow(0, 4, 10, 0, p.accent.Alpha(0.38)).PassThrough()
 			}
 			if pl.PlayCount > 0 {
 				ui.Text(c, musicPlayCountLabel(pl.PlayCount)).FontSize(10).
-					TextColor(ui.RGBA(255, 255, 255, 0.86)).Absolute().Bottom(7).Left(8).
-					Padding(1, 5).Radius(4).Background(ui.RGBA(0, 0, 0, 0.46)).PassThrough()
+					LetterSpacing(0.2).TextColor(ui.RGBA(255, 255, 255, 0.88)).Absolute().Bottom(8).Left(8).
+					Padding(2, 7).Radius(999).Background(ui.RGBA(6, 6, 11, 0.52)).
+					Border(1, ui.RGBA(255, 255, 255, 0.12)).PassThrough()
 			}
 		})
-		ui.Text(c, truncateMusicLabel(pl.Name, 13)).FontSize(12.5).Bold().TextColor(p.text).
+		ui.Text(c, truncateMusicLabel(pl.Name, 13)).FontSize(12.5).Bold().LetterSpacing(-0.1).TextColor(p.text).
 			SingleLine().Width(musicCardWidth)
 	})
 	applyCardPose(card)
@@ -517,7 +530,8 @@ func (a *app) playMusicTrack(track musicTrack, queue []musicTrack) {
 
 // musicQueueStep returns the neighbouring track in the playlist that is
 // currently playing, so next/previous behave like the desktop client's.
-func (a *app) musicQueueStep(step int) (musicTrack, bool) {	m := &a.music
+func (a *app) musicQueueStep(step int) (musicTrack, bool) {
+	m := &a.music
 	m.mu.Lock()
 	defer m.mu.Unlock()
 	if len(m.queue) == 0 || m.playingID == "" {
@@ -674,7 +688,8 @@ func (a *app) musicTestHooks() {
 			})
 		}
 	}
-	if id := strings.TrimSpace(os.Getenv("DIANSHI_MUSIC_ARTIST")); id != "" {		m.mu.Lock()
+	if id := strings.TrimSpace(os.Getenv("DIANSHI_MUSIC_ARTIST")); id != "" {
+		m.mu.Lock()
 		open := m.artistID
 		m.mu.Unlock()
 		if open == "" {
@@ -732,9 +747,6 @@ func truncateMusicLabel(s string, maxRunes int) string {
 	return string(r[:maxRunes]) + "…"
 }
 
-
-
-
 // musicAutoSkip steps past a track the service will not hand out (licensing or
 // a dead stream) so a playlist keeps playing instead of stalling on one row.
 func (a *app) musicAutoSkip(failed musicTrack) {
@@ -752,4 +764,3 @@ func (a *app) musicAutoSkip(failed musicTrack) {
 		a.playMusicFromLibrary(t, queue)
 	}
 }
-
