@@ -1047,28 +1047,179 @@ func (a *app) playerState(c *ui.Context, p mediaPlayer, availW, availH, safeTop,
 	})
 }
 
-// playerBufferingCenter is the buffering/first-load overlay: breathing
-// dots at screen center with the download speed below them (network
-// playback only; a fixed-height slot keeps the dots from shifting while
-// hiding the text whenever there is no active throughput). No text label,
-// clicks pass through.
+// bufferingTitle names what the stream is waiting for, so the loading screen
+// says which channel or episode it is opening instead of a generic wait.
+func (a *app) bufferingTitle() string {
+	if a.playingLive && a.live.playingChannel >= 0 && a.live.playingChannel < len(a.live.channels) {
+		if name := strings.TrimSpace(a.live.channels[a.live.playingChannel].Name); name != "" {
+			return name
+		}
+	}
+	if name := strings.TrimSpace(a.playingName); name != "" {
+		return name
+	}
+	if a.playingSMB && a.playingSMBName != "" {
+		return a.playingSMBName
+	}
+	return ""
+}
+
+// playerBufferingCenter is the loading screen: a still of the set switched off,
+// the picture the stream belongs to fogged in over it, and a tuner bar sweeping
+// the signal into place. Every frame is drawn from the clock, so the sweep is
+// smooth without the view owning any animation state.
 func (a *app) playerBufferingCenter(c *ui.Context) {
-	ui.Column(c.Key("player-buffering-center")).Absolute().
+	now := c.Now()
+	c.After(16 * time.Millisecond) // the tuner bar is painted from the clock
+
+	stage := ui.Box(c.Key("player-buffering-center")).Absolute().
 		Top(0).Left(0).Right(0).Bottom(0).Label("缓冲加载指示").
-		Justify(ui.Center).AlignItems(ui.Center).Gap(16).
-		PassThrough().Transition(transOSD).Children(func() {
-		bufferingDots(c)
-		if !a.playingFile && !a.playingDirectMPV {
-			speed := a.playbackSpeed(c)
-			ui.Row(c.Key("buffering-speed-slot")).Height(20).Center().PassThrough().Children(func() {
-				if speed != "" && speed != "—" {
-					ui.Text(c, speed).FontSize(15).FontFeatures("tnum").
-						TextColor(playerText).TextShadow(0, 1, 8, playerInk).
-						SingleLine().ContentTransition(ctNumeric).PassThrough()
+		PassThrough().Transition(transOSD)
+
+	stage.Children(func() {
+		// The still: a dark room and a set switched off, screen still holding a
+		// little signal. It fills the frame so the wait never looks like a
+		// broken black rectangle.
+		ui.Box(c).Absolute().Top(0).Left(0).Right(0).Bottom(0).PassThrough().Children(func() {
+			if still := loadBackdrop(); still != nil {
+				ui.Image(c, still).Fill().Fit(ui.Cover).Cache().PassThrough()
+			}
+			// The title's own art, fogged well back, so the wait already belongs
+			// to what is opening.
+			if a.playingMedia && a.playingMediaPic != "" {
+				applyAmbientPoster(c,
+					ui.Box(c).Absolute().Top(0).Left(0).Right(0).Bottom(0).PassThrough(),
+					a.poster(c, a.playingMediaPic), 0.26, 58,
+					ui.LinearGradient{Angle: 180, Stops: []ui.GradientStop{
+						{Color: ui.RGBA(0, 0, 0, 0.10), At: 0},
+						{Color: ui.RGBA(0, 0, 0, 0.62), At: 1},
+					}})
+			}
+			ui.Box(c).Fill().Background(ui.RGBA(3, 5, 10, 0.34)).PassThrough()
+			// Vignette: the room around the set stays in shadow so the eye lands
+			// on the middle of the frame.
+			ui.Box(c).Absolute().Top(0).Left(0).Right(0).Height(190).
+				LinearGradient(ui.LinearGradient{Angle: 180, Stops: []ui.GradientStop{
+					{Color: ui.RGBA(0, 0, 0, 0.62), At: 0},
+					{Color: ui.RGBA(0, 0, 0, 0), At: 1},
+				}}).PassThrough()
+			ui.Box(c).Absolute().Bottom(0).Left(0).Right(0).Height(330).
+				LinearGradient(ui.LinearGradient{Angle: 0, Stops: []ui.GradientStop{
+					{Color: ui.RGBA(0, 0, 0, 0.80), At: 0},
+					{Color: ui.RGBA(0, 0, 0, 0), At: 1},
+				}}).PassThrough()
+			ui.Box(c).Absolute().Top(0).Bottom(0).Left(0).Width(320).
+				LinearGradient(ui.LinearGradient{Angle: 90, Stops: []ui.GradientStop{
+					{Color: ui.RGBA(0, 0, 0, 0.62), At: 0},
+					{Color: ui.RGBA(0, 0, 0, 0), At: 1},
+				}}).PassThrough()
+			ui.Box(c).Absolute().Top(0).Bottom(0).Right(0).Width(320).
+				LinearGradient(ui.LinearGradient{Angle: 270, Stops: []ui.GradientStop{
+					{Color: ui.RGBA(0, 0, 0, 0.62), At: 0},
+					{Color: ui.RGBA(0, 0, 0, 0), At: 1},
+				}}).PassThrough()
+			ui.Box(c).Fill().PassThrough().Draw(func(pt *ui.Painter, r ui.Rect) {
+				if r.W <= 0 || r.H <= 0 {
+					return
+				}
+				line := ui.RGBA(0, 0, 0, 0.10)
+				for y := r.Y; y < r.Y+r.H; y += 3 {
+					pt.Fill(ui.Rect{X: r.X, Y: y, W: r.W, H: 1}, line, 0)
 				}
 			})
-		}
+		})
+
+		// The read-out sits low, like a subtitle strip: the set stays the
+		// subject of the frame and the bar reads as part of the scene.
+		ui.Box(c).Absolute().Left(0).Right(0).Bottom(56).PassThrough().Children(func() {
+			ui.Column(c).AlignItems(ui.Center).Gap(0).Children(func() {
+				if name := a.bufferingTitle(); name != "" {
+					ui.Text(c, name).FontSize(30).Bold().TextColor(playerText).
+						TextShadow(0, 2, 18, ui.RGBA(0, 0, 0, 0.72)).
+						SingleLine().MaxWidth(920).Margin(0, 0, 22, 0)
+				}
+				a.bufferingTuner(c, now)
+				if !a.playingFile && !a.playingDirectMPV {
+					speed := a.playbackSpeed(c)
+					ui.Row(c.Key("buffering-speed-slot")).Height(24).Center().AlignItems(ui.Center).Gap(8).
+						PassThrough().Children(func() {
+						if speed != "" && speed != "—" {
+							ui.Text(c, speed).FontSize(16).FontFeatures("tnum").
+								TextColor(ui.RGBA(255, 255, 255, 0.80)).
+								TextShadow(0, 1, 10, playerInk).SingleLine().
+								ContentTransition(ctNumeric).PassThrough()
+						}
+					})
+				}
+				ui.Text(c, "接入中").FontSize(13).LetterSpacing(3.2).
+					TextColor(ui.RGBA(255, 255, 255, 0.86)).SingleLine().
+					TextShadow(0, 1, 12, ui.RGBA(0, 0, 0, 0.85)).Margin(0, 0, 6, 0)
+			})
+		})
 	})
+}
+
+// bufferingTuner is the read-out: a tuner dial that sweeps the signal across a
+// ruler, then holds and flashes once before sweeping again. Position comes from
+// the wall clock, so no state has to be carried between frames.
+func (a *app) bufferingTuner(c *ui.Context, now time.Time) {
+	const barW, barH = 560, 48
+	ui.Box(c.Key("buffering-tuner")).Width(barW).Height(barH).PassThrough().
+		Draw(func(pt *ui.Painter, r ui.Rect) {
+			if r.W <= 8 || r.H <= 8 {
+				return
+			}
+			ty := r.Y + r.H*0.66
+
+			// The ruler: a tuner dial's ticks, every fourth one taller.
+			for i, x := 0, r.X; x <= r.X+r.W; i, x = i+1, x+20 {
+				tall := float32(6)
+				if i%4 == 0 {
+					tall = 11
+				}
+				pt.Fill(ui.Rect{X: x, Y: ty - 9 - tall, W: 1, H: tall},
+					ui.RGBA(255, 255, 255, 0.30), 0)
+			}
+			// The slot the signal runs in.
+			pt.Fill(ui.Rect{X: r.X, Y: ty, W: r.W, H: 4}, ui.RGBA(255, 255, 255, 0.20), 2)
+
+			const cycle = 2.6 // seconds per sweep
+			secs := float64(now.UnixNano()) / 1e9
+			ph := float32(math.Mod(secs, cycle) / cycle)
+			if ph < 0.82 {
+				travel := clamp01(ph / 0.82)
+				headX := r.X + r.W*easeOutCubic(travel)
+				if w := headX - r.X; w > 1 {
+					pt.FillGradient(ui.Rect{X: r.X, Y: ty, W: w, H: 4},
+						ui.LinearGradient{Angle: 90, Stops: []ui.GradientStop{
+							{Color: ui.RGBA(255, 255, 255, 0.26), At: 0},
+							{Color: ui.RGBA(255, 208, 160, 0.62), At: 0.62},
+							{Color: ui.RGBA(255, 244, 232, 1), At: 1},
+						}}, 2)
+				}
+				// The head, in three falloffs so it reads as light.
+				pt.Fill(ui.Rect{X: headX - 34, Y: ty - 11, W: 38, H: 26}, ui.RGBA(255, 208, 160, 0.10), 13)
+				pt.Fill(ui.Rect{X: headX - 17, Y: ty - 5.5, W: 20, H: 15}, ui.RGBA(255, 226, 196, 0.22), 7)
+				pt.Fill(ui.Rect{X: headX - 2.5, Y: ty - 2, W: 5, H: 8}, ui.RGBA(255, 255, 255, 0.95), 2.5)
+				return
+			}
+
+			// Arrived: the bar holds full and blinks once, the way an old set
+			// settles onto a station.
+			rest := clamp01((ph - 0.82) / 0.18)
+			blink := float32(1)
+			if rest > 0.25 && rest < 0.55 {
+				blink = 0.45
+			}
+			pt.Fill(ui.Rect{X: r.X, Y: ty, W: r.W, H: 4},
+				ui.RGBA(255, 240, 226, 0.55*blink), 2)
+			pt.FillGradient(ui.Rect{X: r.X, Y: ty - 1.5, W: r.W, H: 7},
+				ui.LinearGradient{Angle: 90, Stops: []ui.GradientStop{
+					{Color: ui.RGBA(255, 208, 160, 0.04), At: 0},
+					{Color: ui.RGBA(255, 230, 205, 0.20), At: 0.5},
+					{Color: ui.RGBA(255, 250, 244, 0.32), At: 1},
+				}}, 3.5)
+		})
 }
 
 func (a *app) hasUsefulPlayerPanel() bool {

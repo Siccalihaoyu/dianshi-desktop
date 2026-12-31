@@ -20,10 +20,18 @@ var wallArtFS embed.FS
 //go:embed assets/thumbs/wall-*.jpg
 var wallThumbFS embed.FS
 
+// loadBackdropFS carries the still that sits under the loading screen: a darker
+// room with the set switched off, its screen still holding a little signal.
+//
+//go:embed assets/load-backdrop.jpg
+var loadBackdropFS embed.FS
+
 var (
-	wallMu       sync.Mutex
-	wallDecoded  = map[string]ui.ImageSource{}
-	thumbDecoded = map[string]ui.ImageSource{}
+	wallMu           sync.Mutex
+	wallDecoded      = map[string]ui.ImageSource{}
+	thumbDecoded     = map[string]ui.ImageSource{}
+	backdropOnce     sync.Once
+	backdropDecoded  ui.ImageSource
 )
 
 // loadWall decodes one picture on first request and remembers the miss, so a
@@ -59,4 +67,20 @@ func wallArt(key string) ui.ImageSource {
 // wallArtThumb returns the small cut of the same photograph for tile previews.
 func wallArtThumb(key string) ui.ImageSource {
 	return loadWall(wallThumbFS, "assets/thumbs/wall-", key, thumbDecoded)
+}
+
+// loadBackdrop returns the loading screen's still, decoded once on first use.
+func loadBackdrop() ui.ImageSource {
+	backdropOnce.Do(func() {
+		data, err := loadBackdropFS.ReadFile("assets/load-backdrop.jpg")
+		if err != nil {
+			return
+		}
+		img, err := ui.DecodeImage(data)
+		if err != nil {
+			return
+		}
+		backdropDecoded = img
+	})
+	return backdropDecoded
 }

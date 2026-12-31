@@ -268,6 +268,12 @@ func (a *app) view(c *ui.Context) {
 		a.shellWithBar(c, transTabPage)
 	})
 	a.launchSplash(c)
+	// Design preview: with DIANSHI_PREVIEW_LOADING=1 the loading screen is
+	// painted over whatever tab is open, so its look can be checked (and
+	// screenshotted) without waiting on a real stream to buffer.
+	if os.Getenv("DIANSHI_PREVIEW_LOADING") == "1" {
+		a.playerBufferingCenter(c)
+	}
 }
 
 // shellWithBar paints the browser; the now-playing strip is drawn by the shell
