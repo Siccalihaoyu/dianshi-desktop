@@ -281,7 +281,7 @@ func (a *app) view(c *ui.Context) {
 		a.playingLive = true
 		a.live.channels = []iptv.Channel{{Name: "中国之声 FM106.1", Group: "01 国内电台"}}
 		a.live.playingChannel = 0
-		a.radioStageBackdrop(c)
+		a.radioStageBackdrop(c, false)
 	}
 }
 
