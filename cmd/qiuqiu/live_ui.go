@@ -1142,29 +1142,35 @@ func liveGroupRow(c *ui.Context, key, label, a11yLabel string, count int, select
 	if a11yLabel == "" {
 		a11yLabel = label
 	}
-	row := ui.Row(c.Key(key)).FillWidth().Height(36).Padding(0, 10, 0, 12).Gap(7).Radius(9).
+	row := ui.Row(c.Key(key)).FillWidth().Height(40).Padding(0, 12, 0, 12).Gap(8).Radius(12).
 		AlignItems(ui.Center).Cursor(ui.CursorPointer).Label(a11yLabel)
 	targetBg := ui.Transparent
 	targetBorder := ui.Transparent
 	targetFg := p.textMuted
 	countColor := p.textFaint
+	countBg := p.surfaceSubtle
 	if selected {
-		targetBg = p.accentSoft
-		targetBorder = p.accentBorder
+		targetBg = p.accentPillBg
+		targetBorder = p.accentPillBorder
 		targetFg = p.text
 		countColor = p.accentLightText
+		countBg = p.accent.Alpha(0.22)
 	} else if row.Hovered() {
 		targetBg = p.surfaceHover
 		targetFg = p.text
 	}
 	fg := animateButtonChrome(row, "lgrp", targetBg, targetBorder, targetFg)
 	animCount := row.AnimateColor("lgrp-cnt", countColor, animColor)
+	animCountBg := row.AnimateColor("lgrp-cnt-bg", countBg, animColor)
 	applyPressPose(row)
+	if selected {
+		row.LinearGradient(ui.LinearGradient{Angle: 100, Stops: []ui.GradientStop{
+			{Color: p.accent.Alpha(0.26), At: 0},
+			{Color: p.gold.Alpha(0.08), At: 1},
+		}}).Border(1, p.accentBorder).
+			InsetShadow(0, 1, 0, 0, ui.RGBA(255, 255, 255, 0.08))
+	}
 	row.Children(func() {
-		if selected {
-			ui.Box(c.Key("lgrp-ind-" + key)).Absolute().Left(4).Top(8).Bottom(8).Width(3).Radius(2).
-				Background(p.accent).Transition(transMatchIndicator(liveGroupIndicatorMatch{}, true)).PassThrough()
-		}
 		if icon != nil {
 			ui.Icon(c, icon).Size(12, 12).TextColor(iconColor).PassThrough()
 		}
@@ -1173,7 +1179,8 @@ func liveGroupRow(c *ui.Context, key, label, a11yLabel string, count int, select
 			text.Bold()
 		}
 		if count >= 0 {
-			ui.Text(c, fmt.Sprintf("%d", count)).FontSize(11.5).FontFeatures("tnum").TextColor(animCount).
+			ui.Text(c, fmt.Sprintf("%d", count)).FontSize(11).Bold().FontFeatures("tnum").
+				Padding(2, 7).Radius(999).Background(animCountBg).TextColor(animCount).
 				SingleLine().ContentTransition(ctNumeric).PassThrough()
 		}
 	})
@@ -1258,7 +1265,7 @@ func (a *app) liveChannelCard(c *ui.Context, index int, isLast bool) {
 
 	card := ui.Row(c).Key(fmt.Sprintf("live-channel-%d", index)).Grow(1).MinWidth(0).Height(92).
 		Padding(11, 13).Gap(12).AlignItems(ui.Center)
-	applyInteractiveSurface(card, p, 12, card.Hovered())
+	applyInteractiveSurface(card, p, 16, card.Hovered())
 	if isLast {
 		card.Border(1, card.AnimateColor("lcard-last-bd", p.accentBorder, animColor))
 	}

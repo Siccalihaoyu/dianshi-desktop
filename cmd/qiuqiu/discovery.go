@@ -398,7 +398,7 @@ func (a *app) homeView(c *ui.Context) {
 	}
 	ui.Scroll(c).Key("home-scroll").Label("首页内容").Fill().Gap(14).ScrollbarStyle(scrollbarStyle(p)).Children(func() {
 		ui.Column(c).FillWidth().Padding(0, scrollGutter, 2, 0).Gap(3).Children(func() {
-			ui.Text(c, "首页").FontSize(26).Bold().SingleLine()
+			ui.Text(c, "首页").FontSize(30).Bold().LetterSpacing(-0.4).SingleLine()
 			subtitle := "从豆瓣热榜挑一部，或在片库里直接搜索"
 			switch {
 			case hasCW && hasFav:

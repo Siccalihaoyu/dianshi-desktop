@@ -72,15 +72,29 @@ type appPalette struct {
 }
 
 var (
-	brandAccentDark = ui.RGBA(227, 168, 87, 0.96)
+	// Aurora 2026: the house look is an electric iris accent on a violet-black
+	// canvas, with a mint second light for the glow that used to be gold.
+	brandAccentDark = ui.RGBA(124, 92, 255, 0.98)
+	brandAccentAlt  = ui.RGB(84, 240, 205)
 
-	darkBackdrop = ui.LinearGradient{Angle: 180, Stops: []ui.GradientStop{
-		{Color: ui.Hex("#07080a"), At: 0},
-		{Color: ui.Hex("#0d0f13"), At: 0.40},
-		{Color: ui.Hex("#171a1f"), At: 0.74},
-		{Color: ui.Hex("#0a0b0e"), At: 1},
+	darkBackdrop = ui.LinearGradient{Angle: 168, Stops: []ui.GradientStop{
+		{Color: ui.Hex("#05060b"), At: 0},
+		{Color: ui.Hex("#0a0913"), At: 0.34},
+		{Color: ui.Hex("#100b1c"), At: 0.62},
+		{Color: ui.Hex("#08070f"), At: 1},
 	}}
 
+	// auroraGlow is the accent-to-mint sweep used on primary surfaces: the
+	// signature gradient of the reset, always at a low alpha so it reads as
+	// light rather than paint.
+	auroraGlow = ui.LinearGradient{Angle: 118, Stops: []ui.GradientStop{
+		{Color: ui.RGBA(124, 92, 255, 0.92), At: 0},
+		{Color: ui.RGBA(150, 104, 255, 0.90), At: 0.52},
+		{Color: ui.RGBA(84, 240, 205, 0.92), At: 1},
+	}}
+)
+
+var (
 	// appScrollbar is qiuqiu's slim translucent scrollbar paired with scrollGutter
 	// right padding so thumbs never cover cards, buttons, or right-aligned metadata.
 	appScrollbar = ui.ScrollbarStyle{
@@ -150,32 +164,32 @@ func paletteForPrefs(prefs ui.Preferences) appPalette {
 		reduceTransparency: prefs.ReduceTransparency,
 		highContrast:       prefs.HighContrast,
 		backdrop:           darkBackdrop,
-		sidebarBg:          ui.RGBA(9, 10, 13, 0.38),
-		sidebarBorder:      ui.RGBA(255, 255, 255, 0.07),
-		surface:            ui.RGBA(13, 14, 18, 0.50),
-		surfaceCardHover:   ui.RGBA(22, 24, 29, 0.62),
-		surfaceInner:       ui.RGBA(255, 255, 255, 0.05),
-		controlBg:          ui.RGBA(255, 255, 255, 0.07),
-		controlHover:       ui.RGBA(255, 255, 255, 0.13),
-		surfaceSubtle:      ui.RGBA(255, 255, 255, 0.04),
-		surfaceHover:       ui.RGBA(255, 255, 255, 0.08),
-		surfaceSelected:    ui.RGBA(255, 255, 255, 0.11),
-		cardPlaceholder:    ui.RGBA(16, 17, 22, 0.58),
-		border:             ui.RGBA(255, 255, 255, 0.08),
-		borderControl:      ui.RGBA(255, 255, 255, 0.12),
+		sidebarBg:          ui.RGBA(11, 10, 18, 0.46),
+		sidebarBorder:      ui.RGBA(255, 255, 255, 0.085),
+		surface:            ui.RGBA(17, 16, 26, 0.56),
+		surfaceCardHover:   ui.RGBA(27, 24, 40, 0.70),
+		surfaceInner:       ui.RGBA(255, 255, 255, 0.055),
+		controlBg:          ui.RGBA(255, 255, 255, 0.075),
+		controlHover:       ui.RGBA(255, 255, 255, 0.14),
+		surfaceSubtle:      ui.RGBA(255, 255, 255, 0.045),
+		surfaceHover:       ui.RGBA(255, 255, 255, 0.09),
+		surfaceSelected:    ui.RGBA(255, 255, 255, 0.12),
+		cardPlaceholder:    ui.RGBA(15, 14, 24, 0.62),
+		border:             ui.RGBA(255, 255, 255, 0.085),
+		borderControl:      ui.RGBA(255, 255, 255, 0.14),
 		divider:            ui.RGBA(255, 255, 255, 0.07),
-		text:               ui.Hex("#f5f5f7"),
-		textMuted:          ui.RGBA(206, 208, 214, 0.76),
-		textFaint:          ui.RGBA(158, 162, 172, 0.58),
+		text:               ui.Hex("#f7f6fc"),
+		textMuted:          ui.RGBA(211, 208, 228, 0.80),
+		textFaint:          ui.RGBA(160, 158, 182, 0.62),
 		accent:             brandAccentDark,
-		accentHover:        ui.RGB(243, 187, 116),
-		accentText:         ui.RGB(24, 18, 8),
-		accentSoft:         ui.RGBA(227, 168, 87, 0.16),
-		accentBorder:       ui.RGBA(227, 168, 87, 0.48),
-		accentPillBg:       ui.RGBA(227, 168, 87, 0.13),
-		accentPillBorder:   ui.RGBA(227, 168, 87, 0.26),
-		accentBar:          ui.RGB(233, 178, 98),
-		accentLightText:    ui.RGB(244, 210, 160),
+		accentHover:        ui.RGB(154, 128, 255),
+		accentText:         ui.RGB(10, 7, 22),
+		accentSoft:         ui.RGBA(124, 92, 255, 0.18),
+		accentBorder:       ui.RGBA(124, 92, 255, 0.52),
+		accentPillBg:       ui.RGBA(124, 92, 255, 0.14),
+		accentPillBorder:   ui.RGBA(124, 92, 255, 0.30),
+		accentBar:          ui.RGB(142, 116, 255),
+		accentLightText:    ui.RGB(203, 188, 255),
 		gold:               ui.RGB(252, 206, 98),
 		goldSoft:           ui.RGBA(252, 206, 98, 0.14),
 		goldBorder:         ui.RGBA(252, 206, 98, 0.42),
@@ -187,30 +201,30 @@ func paletteForPrefs(prefs ui.Preferences) appPalette {
 		success:            ui.Hex("#3fb96a"),
 		successText:        ui.RGB(114, 218, 148),
 		warning:            ui.RGB(245, 180, 102),
-		chipSelectedBg:     ui.RGBA(227, 168, 87, 0.16),
-		chipSelectedText:   ui.RGB(244, 210, 160),
-		dialogScrim:        ui.RGBA(3, 4, 6, 0.72),
-		surfaceMat:         glass.Glass{Style: glass.Clear, Tint: ui.RGBA(12, 13, 17, 0.58)},
-		surfaceHoverMat:    glass.Glass{Style: glass.Clear, Tint: ui.RGBA(24, 26, 32, 0.66)},
-		searchMat:          glass.Glass{Style: glass.Clear, Tint: ui.RGBA(12, 13, 17, 0.64)},
-		paneMat:            glass.Glass{Style: glass.Clear, Tint: ui.RGBA(15, 16, 20, 0.86)},
+		chipSelectedBg:     ui.RGBA(124, 92, 255, 0.18),
+		chipSelectedText:   ui.RGB(206, 192, 255),
+		dialogScrim:        ui.RGBA(3, 3, 7, 0.74),
+		surfaceMat:         glass.Glass{Style: glass.Clear, Tint: ui.RGBA(16, 15, 25, 0.60)},
+		surfaceHoverMat:    glass.Glass{Style: glass.Clear, Tint: ui.RGBA(28, 25, 41, 0.68)},
+		searchMat:          glass.Glass{Style: glass.Clear, Tint: ui.RGBA(16, 15, 25, 0.66)},
+		paneMat:            glass.Glass{Style: glass.Clear, Tint: ui.RGBA(15, 14, 24, 0.88)},
 		controlMat:         glass.Glass{Style: glass.Clear, Interactive: true},
-		primaryMat:         glass.Glass{Tint: ui.RGBA(227, 168, 87, 0.94), Interactive: true},
-		dialogMat:          glass.Glass{Style: glass.Clear, Tint: ui.RGBA(14, 15, 19, 0.90)},
+		primaryMat:         glass.Glass{Tint: ui.RGBA(124, 92, 255, 0.94), Interactive: true},
+		dialogMat:          glass.Glass{Style: glass.Clear, Tint: ui.RGBA(14, 13, 23, 0.92)},
 	}
 	if prefs.ReduceTransparency {
-		p.sidebarBg = ui.Hex("#101216")
+		p.sidebarBg = ui.Hex("#0d0c15")
 		p.sidebarBorder = ui.RGBA(255, 255, 255, 0.10)
-		p.surface = ui.Hex("#14161b")
-		p.surfaceCardHover = ui.Hex("#1b1e24")
-		p.surfaceInner = ui.Hex("#1b1e24")
-		p.controlBg = ui.Hex("#22252c")
-		p.controlHover = ui.Hex("#2c3038")
-		p.surfaceSubtle = ui.Hex("#1b1e24")
-		p.surfaceHover = ui.Hex("#272b33")
-		p.surfaceSelected = ui.Hex("#303540")
-		p.cardPlaceholder = ui.Hex("#191b20")
-		p.dialogScrim = ui.RGBA(2, 3, 5, 0.82)
+		p.surface = ui.Hex("#131220")
+		p.surfaceCardHover = ui.Hex("#1a1829")
+		p.surfaceInner = ui.Hex("#1a1829")
+		p.controlBg = ui.Hex("#211f31")
+		p.controlHover = ui.Hex("#2b2840")
+		p.surfaceSubtle = ui.Hex("#1a1829")
+		p.surfaceHover = ui.Hex("#272437")
+		p.surfaceSelected = ui.Hex("#302c45")
+		p.cardPlaceholder = ui.Hex("#181622")
+		p.dialogScrim = ui.RGBA(2, 2, 5, 0.84)
 	}
 	if prefs.HighContrast {
 		p.sidebarBorder = ui.RGBA(255, 255, 255, 0.28)
@@ -224,6 +238,19 @@ func paletteForPrefs(prefs ui.Preferences) appPalette {
 	// reads it changes together and no layout has to know skins exist.
 	applySkin(&p, activeSkin)
 	return p
+}
+
+// primaryGradient is the fill of the main call to action: the app's aurora
+// violet-to-mint sweep, or the active skin's own two accents so a skin never
+// inherits the house gradient.
+func primaryGradient(p appPalette) ui.LinearGradient {
+	if p.skinID == "" {
+		return auroraGlow
+	}
+	return ui.LinearGradient{Angle: 118, Stops: []ui.GradientStop{
+		{Color: p.accent, At: 0},
+		{Color: p.gold, At: 1},
+	}}
 }
 
 // applySurface styles a major card container with the player's dark-tinted

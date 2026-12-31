@@ -1030,31 +1030,38 @@ func (a *app) importDialog(c *ui.Context) {
 // the video comes from; a strong badge marks an exact match.
 func (a *app) videoCard(c *ui.Context, video catalog.Video, badge string, strong bool) ui.Element {
 	p := paletteFor(c)
-	card := ui.Box(c).Fill().Radius(11).Clip().Background(p.cardPlaceholder).Border(1, p.border).Cursor(ui.CursorPointer)
+	card := ui.Box(c).Fill().Radius(16).Clip().Background(p.cardPlaceholder).Cursor(ui.CursorPointer)
+	bd := p.border
+	if card.Hovered() {
+		bd = p.accentBorder
+	}
+	card.Border(1, card.AnimateColor("card-bd", bd, animColor))
 	card.Children(func() {
 		applyPosterImage(c, card, a.poster(c, video.Pic))
 		if badge != "" {
 			if strong {
-				ui.Text(c, badge).Absolute().Left(7).Top(7).Padding(2, 7).Radius(6).
-					FontSize(11).Bold().Background(p.accent).TextColor(p.accentText).SingleLine().PassThrough()
+				ui.Text(c, badge).Absolute().Left(8).Top(8).Padding(3, 9).Radius(999).
+					FontSize(11).Bold().LinearGradient(primaryGradient(p)).TextColor(p.accentText).
+					SingleLine().PassThrough()
 			} else if strings.Contains(badge, "豆瓣 ") {
 				score := strings.Replace(badge, "豆瓣 ", "", 1)
-				ui.Row(c).Absolute().Left(7).Top(7).Padding(2, 7).Gap(4).Radius(6).AlignItems(ui.Center).
-					Label(badge).Background(ui.RGBA(12, 15, 24, 0.86)).Border(1, p.border).PassThrough().Children(func() {
+				ui.Row(c).Absolute().Left(8).Top(8).Padding(3, 9).Gap(4).Radius(999).AlignItems(ui.Center).
+					Label(badge).Background(ui.RGBA(10, 9, 18, 0.82)).Border(1, ui.RGBA(255, 255, 255, 0.16)).
+					PassThrough().Children(func() {
 					ui.Icon(c, iconStarFilled).Size(10, 10).TextColor(p.gold).PassThrough()
 					ui.Text(c, score).FontSize(11).Bold().TextColor(p.gold).SingleLine().PassThrough()
 				})
 			} else {
-				ui.Text(c, badge).Absolute().Left(7).Top(7).Padding(2, 7).Radius(6).
-					FontSize(11).Background(ui.RGBA(12, 15, 24, 0.86)).Border(1, p.border).
+				ui.Text(c, badge).Absolute().Left(8).Top(8).Padding(3, 9).Radius(999).
+					FontSize(11).Background(ui.RGBA(10, 9, 18, 0.82)).Border(1, ui.RGBA(255, 255, 255, 0.16)).
 					TextColor(p.text).SingleLine().PassThrough()
 			}
 		}
-		ui.Column(c).Absolute().Left(0).Right(0).Bottom(0).Padding(28, 10, 10, 10).Gap(3).
-			Gradient(ui.RGBA(10, 12, 20, 0), ui.RGBA(10, 12, 20, 0.93), 180).PassThrough().Children(func() {
-			ui.Text(c, videoTitle(video)).FontSize(13).Bold().TextColor(p.text).SingleLine().PassThrough()
+		ui.Column(c).Absolute().Left(0).Right(0).Bottom(0).Padding(32, 11, 11, 11).Gap(3).
+			Gradient(ui.RGBA(8, 7, 14, 0), ui.RGBA(8, 7, 14, 0.95), 180).PassThrough().Children(func() {
+			ui.Text(c, videoTitle(video)).FontSize(13.5).Bold().TextColor(p.text).SingleLine().PassThrough()
 			if meta := videoMeta(video.Year, video.Type, video.Remarks); meta != "" {
-				ui.Text(c, meta).FontSize(11).TextColor(p.textMuted).SingleLine().PassThrough()
+				ui.Text(c, meta).FontSize(11).LetterSpacing(0.2).TextColor(p.textMuted).SingleLine().PassThrough()
 			}
 		})
 	})

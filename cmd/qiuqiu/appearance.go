@@ -14,7 +14,7 @@ func (a *app) setSkin(id string) {
 	if s := skinByID(id); s != nil {
 		a.status = "已应用外观：" + s.Name
 	} else {
-		a.status = "已回到 电视 · 暗金"
+		a.status = "已回到 电视 · 极光"
 	}
 	_ = a.savePreferences()
 }

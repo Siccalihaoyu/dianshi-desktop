@@ -1234,14 +1234,14 @@ func (a *app) detailHero(c *ui.Context, t *titlePage, posterSrc ui.ImageSource) 
 	p := paletteFor(c)
 
 	ui.Row(c).FillWidth().Gap(22).AlignItems(ui.Start).Children(func() {
-		posterBox := ui.Box(c).Size(152, 224).Radius(12).Clip().Shrink(0).
-			Background(p.cardPlaceholder).Border(1, p.borderControl).
-			Shadow(0, 12, 28, 0, ui.RGBA(0, 0, 0, 0.45))
+		posterBox := ui.Box(c).Size(168, 248).Radius(18).Clip().Shrink(0).
+			Background(p.cardPlaceholder).Border(1, ui.RGBA(255, 255, 255, 0.13)).
+			Shadow(0, 18, 38, 0, ui.RGBA(0, 0, 0, 0.50))
 		posterBox.Children(func() {
 			applyPosterImage(c, posterBox, posterSrc)
 		})
 		ui.Column(c).Grow(1).MinWidth(0).Gap(10).Children(func() {
-			ui.Text(c, t.name).FontSize(30).Bold()
+			ui.Text(c, t.name).FontSize(32).Bold().LetterSpacing(-0.4)
 			if t.detail == nil {
 				loading := a.detailLoading(t)
 				if t.score != "" || loading {
@@ -1283,15 +1283,16 @@ func (a *app) detailHero(c *ui.Context, t *titlePage, posterSrc ui.ImageSource) 
 							shown = opening.message()
 						}
 					}
-					cta := ui.ButtonBase(c.Key("detail-play-cta")).Height(38).Padding(0, 18).Gap(8).Radius(9).
+					cta := ui.ButtonBase(c.Key("detail-play-cta")).Height(40).Padding(0, 20).Gap(8).Radius(999).
 						AlignItems(ui.Center).Cursor(ui.CursorPointer).Disabled(playingNow).Label(shown)
-					bg := p.accent
+					glow := p.accent.Alpha(0.30)
 					if playingNow {
-						bg = p.accent.Alpha(0.55)
+						glow = p.accent.Alpha(0.16)
 					} else if cta.Hovered() {
-						bg = p.accentHover
+						glow = p.accent.Alpha(0.44)
 					}
-					cta.Background(cta.AnimateColor("detail-cta-bg", bg, animColor))
+					cta.LinearGradient(primaryGradient(p)).
+						Shadow(0, 8, 22, 0, cta.AnimateColor("detail-cta-glow", glow, animColor))
 					cta.Children(func() {
 						if playingNow {
 							loadingIndicator(c, 12, p.accentText)

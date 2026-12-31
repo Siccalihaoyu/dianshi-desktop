@@ -54,12 +54,12 @@ func skinGrad(angle float32, stops ...any) ui.LinearGradient {
 // The empty ID is 暗金 itself, kept as the way back home.
 var appSkins = []skinSpec{
 	{
-		ID: "", Name: "电视 · 暗金", Tag: "出厂样貌，暖金点缀", From: "电视",
-		BG: ui.Hex("#07080a"), BG2: ui.Hex("#171a1f"),
-		FG: ui.Hex("#f5f5f7"), Muted: ui.RGBA(206, 208, 214, 0.76),
-		Card: ui.RGBA(13, 14, 18, 0.50), CardHover: ui.RGBA(22, 24, 29, 0.62),
-		Border: ui.RGBA(255, 255, 255, 0.08),
-		Accent: brandAccentDark, Accent2: ui.RGB(252, 206, 98), OnAccent: ui.RGB(24, 18, 8),
+		ID: "", Name: "电视 · 极光", Tag: "电紫青光，2026 潮流样貌", From: "电视",
+		BG: ui.Hex("#05060b"), BG2: ui.Hex("#100b1c"),
+		FG: ui.Hex("#f7f6fc"), Muted: ui.RGBA(211, 208, 228, 0.80),
+		Card: ui.RGBA(17, 16, 26, 0.56), CardHover: ui.RGBA(27, 24, 40, 0.70),
+		Border: ui.RGBA(255, 255, 255, 0.085),
+		Accent: brandAccentDark, Accent2: brandAccentAlt, OnAccent: ui.RGB(10, 7, 22),
 		Radius: 14,
 		Wall:   darkBackdrop,
 	},

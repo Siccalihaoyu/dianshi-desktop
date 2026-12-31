@@ -64,12 +64,12 @@ var sidebarLogo = ui.MustParseSVG(sidebarLogoSVG)
 
 func glassButton(c *ui.Context, label string) ui.Element {
 	p := paletteFor(c)
-	btn := ui.Button(c, label).Radius(9).Padding(7, 14)
+	btn := ui.Button(c, label).Radius(999).Padding(8, 16)
 	bg := p.controlBg
 	border := p.borderControl
 	if btn.Hovered() {
 		bg = p.controlHover
-		border = ui.RGBA(255, 255, 255, 0.20)
+		border = ui.RGBA(255, 255, 255, 0.22)
 	}
 	btn.Background(btn.AnimateColor("glass-bg", bg, animColor)).
 		Border(1, btn.AnimateColor("glass-bd", border, animColor)).
@@ -79,7 +79,7 @@ func glassButton(c *ui.Context, label string) ui.Element {
 
 func ghostButton(c *ui.Context, label string) ui.Element {
 	p := paletteFor(c)
-	btn := ui.Button(c, label).Radius(9).Padding(7, 13)
+	btn := ui.Button(c, label).Radius(999).Padding(8, 15)
 	bg := p.surfaceSubtle
 	border := p.border
 	fg := p.textMuted
@@ -94,12 +94,13 @@ func ghostButton(c *ui.Context, label string) ui.Element {
 
 func primaryButton(c *ui.Context, label string) ui.Element {
 	p := paletteFor(c)
-	btn := ui.Button(c, label).Radius(9).Padding(7, 16).Bold().TextColor(p.accentText)
-	bg := p.accent
+	btn := ui.Button(c, label).Radius(999).Padding(9, 20).Bold().TextColor(p.accentText)
+	glow := p.accent.Alpha(0.30)
 	if btn.Hovered() {
-		bg = p.accentHover
+		glow = p.accent.Alpha(0.44)
 	}
-	btn.Background(btn.AnimateColor("primary-bg", bg, animColor))
+	btn.LinearGradient(primaryGradient(p)).
+		Shadow(0, 8, 22, 0, btn.AnimateColor("primary-glow", glow, animColor))
 	return applyPressPose(btn)
 }
 
@@ -538,7 +539,7 @@ func (a *app) sidebar(c *ui.Context) {
 	if shortWin {
 		gap = 2
 	}
-	side := ui.Column(c.Key("sidebar")).FillHeight().Radius(18).Clip().Padding(top, padX, 10, padX).Gap(gap)
+	side := ui.Column(c.Key("sidebar")).FillHeight().Radius(26).Clip().Padding(top, padX, 10, padX).Gap(gap)
 	// The width springs between expanded and rail on manual toggle, but
 	// follows the pointer without lag while the window itself resizes.
 	lastWinW := ui.Local(side, "sidebar-win-w", func() float32 { return winW })
@@ -548,11 +549,13 @@ func (a *app) sidebar(c *ui.Context) {
 	}
 	side.Width(side.AnimateTo("sidebar-width", sideW, animSurface))
 	if p.reduceTransparency {
-		side.Background(p.sidebarBg).Border(1, p.sidebarBorder)
+		side.Background(p.sidebarBg).Border(1, p.sidebarBorder).
+			InsetShadow(0, 1, 0, 0, ui.RGBA(255, 255, 255, 0.06))
 	} else if p.highContrast {
 		side.Border(1, p.sidebarBorder)
 	} else {
-		side.Background(p.sidebarBg).Border(1, p.sidebarBorder)
+		side.Background(p.sidebarBg).Border(1, p.sidebarBorder).
+			InsetShadow(0, 1, 0, 0, ui.RGBA(255, 255, 255, 0.07))
 	}
 	if dragStripHeight(c) > 0 {
 		side.DragWindow().Label("拖动窗口（侧边栏）")
@@ -570,15 +573,17 @@ func (a *app) sidebar(c *ui.Context) {
 			})
 		} else {
 			brand := ui.Row(c.Key("sidebar-brand")).FillWidth().AlignItems(ui.Center).
-				Padding(0, 10, titleBottom, 10).Gap(10)
+				Padding(0, 8, titleBottom+4, 8).Gap(11)
 			brand.Children(func() {
-				tile := ui.Box(c.Key("sidebar-brand-tile")).Size(34, 34).Radius(11).Center().Shrink(0).
-					Background(p.accentSoft).Border(1, p.accentPillBorder)
+				tile := ui.Box(c.Key("sidebar-brand-tile")).Size(38, 38).Radius(13).Center().Shrink(0).
+					LinearGradient(primaryGradient(p)).
+					Shadow(0, 8, 20, 0, p.accent.Alpha(0.34)).
+					InsetShadow(0, 1, 0, 0, ui.RGBA(255, 255, 255, 0.24))
 				tile.Children(func() {
-					ui.Image(c, sidebarLogo).Size(22, 22).Fit(ui.Contain).PassThrough()
+					ui.Image(c, sidebarLogo).Size(23, 23).Fit(ui.Contain).PassThrough()
 				})
-				ui.Column(c).Gap(1).PassThrough().Children(func() {
-					ui.Text(c, "电视").FontSize(17).Bold().SingleLine()
+				ui.Column(c).Gap(2).PassThrough().Children(func() {
+					ui.Text(c, "电视").FontSize(18).Bold().LetterSpacing(0.4).SingleLine()
 					ui.Text(c, "直播 · 电台 · 音乐").FontSize(9).TextColor(p.textFaint).SingleLine()
 				})
 				ui.Spacer(c)
@@ -595,12 +600,12 @@ func (a *app) sidebar(c *ui.Context) {
 		if a.route() == routeSMB {
 			current = routeSMB
 		}
-		rowH := float32(38)
+		rowH := float32(44)
 		if rail {
-			rowH = 40
+			rowH = 44
 		}
 		if shortWin {
-			rowH = 32
+			rowH = 36
 		}
 		drawTabs := func() {
 			hasNewFollow := a.hasAnyFollowingNew()
@@ -792,14 +797,14 @@ func (a *app) hasPrivateLibrary() bool {
 
 func sidebarUtilityTabRow(c *ui.Context, kind routeKind, label string, selected bool) ui.Element {
 	p := paletteFor(c)
-	row := ui.Row(c.Key(label)).FillWidth().Height(34).Padding(0, 12).Gap(10).Radius(8).
+	row := ui.Row(c.Key(label)).FillWidth().Height(38).Padding(0, 12).Gap(11).Radius(12).
 		AlignItems(ui.Center).Cursor(ui.CursorPointer).Label(label)
 	targetBg := ui.Transparent
 	targetBorder := ui.Transparent
 	targetFg := p.textMuted
 	if selected {
-		targetBg = p.surfaceSelected
-		targetBorder = p.border
+		targetBg = p.accentPillBg
+		targetBorder = p.accentPillBorder
 		targetFg = p.text
 	} else if row.Hovered() {
 		targetBg = p.surfaceHover
@@ -807,12 +812,11 @@ func sidebarUtilityTabRow(c *ui.Context, kind routeKind, label string, selected 
 	}
 	fg := animateButtonChrome(row, "side-util", targetBg, targetBorder, targetFg)
 	applyPressPose(row)
+	if selected {
+		row.Background(p.accentPillBg).Border(1, p.accentBorder)
+	}
 	row.Children(func() {
-		if selected {
-			ui.Box(c.Key("sidebar-ind-util")).Absolute().Left(0).Top(8).Bottom(8).Width(3).Radius(2).
-				Background(p.accent).Transition(transMatchIndicator(sidebarIndicatorMatch{rail: false}, true)).PassThrough()
-		}
-		ui.Icon(c, tabIcon(kind)).Size(16, 16).TextColor(fg).PassThrough()
+		ui.Icon(c, tabIcon(kind)).Size(17, 17).TextColor(fg).PassThrough()
 		text := ui.Text(c, label).FontSize(13).SingleLine().TextColor(fg).Grow(1)
 		if selected {
 			text.Bold()
@@ -823,7 +827,7 @@ func sidebarUtilityTabRow(c *ui.Context, kind routeKind, label string, selected 
 
 func sidebarActionButton(c *ui.Context, icon *ui.SVG, label, tooltip string) ui.Element {
 	p := paletteFor(c)
-	btn := ui.ButtonBase(c.Key("side-act-"+label)).FillWidth().Height(34).Padding(0, 12).Gap(10).Radius(8).
+	btn := ui.ButtonBase(c.Key("side-act-"+label)).FillWidth().Height(38).Padding(0, 12).Gap(11).Radius(12).
 		Justify(ui.Start).AlignItems(ui.Center).Cursor(ui.CursorPointer).Label(label).Tooltip(tooltip)
 	bg := ui.Transparent
 	fg := p.textMuted
@@ -835,7 +839,7 @@ func sidebarActionButton(c *ui.Context, icon *ui.SVG, label, tooltip string) ui.
 	animFg := btn.AnimateColor("side-act-fg", fg, animColor)
 	applyPressPose(btn)
 	btn.Children(func() {
-		ui.Icon(c, icon).Size(16, 16).TextColor(animFg).PassThrough()
+		ui.Icon(c, icon).Size(17, 17).TextColor(animFg).PassThrough()
 		ui.Text(c, label).FontSize(13).TextColor(animFg).SingleLine().PassThrough()
 	})
 	return btn
@@ -843,7 +847,7 @@ func sidebarActionButton(c *ui.Context, icon *ui.SVG, label, tooltip string) ui.
 
 func navTabRow(c *ui.Context, kind routeKind, label string, selected, hasBadge bool) ui.Element {
 	p := paletteFor(c)
-	row := ui.Row(c.Key(label)).FillWidth().Height(38).Padding(0, 11).Gap(11).Radius(10).
+	row := ui.Row(c.Key(label)).FillWidth().Height(44).Padding(0, 12).Gap(12).Radius(14).
 		AlignItems(ui.Center).Cursor(ui.CursorPointer).Label(label)
 	if hasBadge {
 		row.Tooltip("追剧有新集更新")
@@ -865,12 +869,19 @@ func navTabRow(c *ui.Context, kind routeKind, label string, selected, hasBadge b
 	fg := animateButtonChrome(row, "row", targetBg, targetBorder, targetFg)
 	animIcon := row.AnimateColor("row-icon", iconFg, animColor)
 	applyPressPose(row)
+	if selected {
+		// The active tab is a filled violet capsule with an aurora edge, the way
+		// a modern rail highlights the page you are on instead of drawing a bar.
+		row.LinearGradient(ui.LinearGradient{Angle: 100, Stops: []ui.GradientStop{
+			{Color: p.accent.Alpha(0.30), At: 0},
+			{Color: p.accent.Alpha(0.16), At: 0.55},
+			{Color: p.gold.Alpha(0.10), At: 1},
+		}}).Border(1, p.accentBorder).
+			InsetShadow(0, 1, 0, 0, ui.RGBA(255, 255, 255, 0.10)).
+			Shadow(0, 6, 18, 0, p.accent.Alpha(0.22))
+	}
 	row.Children(func() {
-		if selected {
-			ui.Box(c.Key("sidebar-ind-" + label)).Absolute().Left(0).Top(10).Bottom(10).Width(2.5).Radius(2).
-				Background(p.accentBar).Transition(transMatchIndicator(sidebarIndicatorMatch{rail: false}, true)).PassThrough()
-		}
-		ui.Icon(c, tabIcon(kind)).Size(17, 17).TextColor(animIcon).PassThrough()
+		ui.Icon(c, tabIcon(kind)).Size(18, 18).TextColor(animIcon).PassThrough()
 		text := ui.Text(c, label).FontSize(13.5).SingleLine().TextColor(fg).Grow(1)
 		if selected {
 			text.Bold()
@@ -889,14 +900,14 @@ func railNavButton(c *ui.Context, kind routeKind, label string, selected, hasBad
 	if hasBadge {
 		tip = label + "（有新集）"
 	}
-	row := ui.Row(c.Key("rail-" + label)).FillWidth().Height(height).Radius(12).
+	row := ui.Row(c.Key("rail-" + label)).FillWidth().Height(height).Radius(16).
 		Center().Cursor(ui.CursorPointer).Label(label).Tooltip(tip)
 	targetBg := ui.Transparent
 	targetBorder := ui.Transparent
 	targetFg := p.textMuted
 	if selected {
-		targetBg = p.surfaceSelected
-		targetBorder = p.border
+		targetBg = p.accentPillBg
+		targetBorder = p.accentPillBorder
 		targetFg = p.text
 	} else if row.Hovered() {
 		targetBg = p.surfaceHover
@@ -904,14 +915,17 @@ func railNavButton(c *ui.Context, kind routeKind, label string, selected, hasBad
 	}
 	fg := animateButtonChrome(row, "rail", targetBg, targetBorder, targetFg)
 	applyPressPose(row)
+	if selected {
+		row.LinearGradient(ui.LinearGradient{Angle: 100, Stops: []ui.GradientStop{
+			{Color: p.accent.Alpha(0.32), At: 0},
+			{Color: p.gold.Alpha(0.12), At: 1},
+		}}).Border(1, p.accentBorder).
+			InsetShadow(0, 1, 0, 0, ui.RGBA(255, 255, 255, 0.10))
+	}
 	row.Children(func() {
-		if selected {
-			ui.Box(c.Key("rail-ind-" + label)).Absolute().Left(0).Top(8).Bottom(8).Width(3).Radius(2).
-				Background(p.accent).Transition(transMatchIndicator(sidebarIndicatorMatch{rail: true}, true)).PassThrough()
-		}
 		ui.Icon(c, tabIcon(kind)).Size(19, 19).TextColor(fg).PassThrough()
 		if hasBadge {
-			ui.Box(c.Key("rail-follow-badge")).Size(7, 7).Radius(4).Absolute().Right(10).Top(8).
+			ui.Box(c.Key("rail-follow-badge")).Size(7, 7).Radius(4).Absolute().Right(12).Top(9).
 				Background(p.accent).Label("追剧有新集").Transition(transMicroBadge).PassThrough()
 		}
 	})
@@ -1030,7 +1044,7 @@ func (a *app) librarySearch(c *ui.Context) ui.Element {
 	p := paletteFor(c)
 	return ui.Box(c).Key("library-search").Height(40).Children(func() {
 		field := ui.Autocomplete(c, &a.browser.query, a.searchSuggestions()).Label("片名").Placeholder("搜索整个片库").
-			Fill().Padding(0, 108, 0, 38).FontSize(14).Radius(11).
+			Fill().Padding(0, 112, 0, 40).FontSize(14).Radius(999).
 			FocusBind(&a.searchFocused, true).Bind(&a.searchFocus)
 		borderTarget := p.borderControl
 		iconTarget := p.textMuted
@@ -1038,27 +1052,28 @@ func (a *app) librarySearch(c *ui.Context) ui.Element {
 			borderTarget = p.accentBorder
 			iconTarget = p.text
 		} else if field.Hovered() {
-			borderTarget = ui.RGBA(255, 255, 255, 0.22)
+			borderTarget = ui.RGBA(255, 255, 255, 0.24)
 		}
 		field.Border(1, field.AnimateColor("search-bd", borderTarget, animColor))
 		if p.reduceTransparency {
 			field.Background(p.surface)
 		} else {
-			field.Material(p.searchMat).Shadow(0, 6, 18, 0, ui.RGBA(0, 0, 0, 0.24))
+			field.Material(p.searchMat).Shadow(0, 10, 26, 0, ui.RGBA(0, 0, 0, 0.30)).
+				InsetShadow(0, 1, 0, 0, ui.RGBA(255, 255, 255, 0.06))
 		}
 		if field.Changed() {
 			a.focusSearchGrid = false
 		}
 		search := glassButton(c.Key("library-search-submit"), "搜索").Label("提交全库搜索").
-			Absolute().Right(6).Top(6).Size(54, 28).Radius(7).Padding(0).Disabled(strings.TrimSpace(a.browser.query) == "")
+			Absolute().Right(6).Top(6).Size(58, 28).Radius(999).Padding(0).Disabled(strings.TrimSpace(a.browser.query) == "")
 		if field.Submitted() || search.Clicked() {
 			a.searchLibrary()
 		}
-		ui.Icon(c, librarySearchIcon).Size(16, 16).Absolute().Left(13).Top(12).
+		ui.Icon(c, librarySearchIcon).Size(16, 16).Absolute().Left(15).Top(12).
 			TextColor(field.AnimateColor("search-ico", iconTarget, animColor)).PassThrough()
 		if a.browser.query != "" {
 			clearBtn := ui.Button(c.Key("clear-search"), "×").Label("清空搜索").Tooltip("清空搜索").
-				Absolute().Right(66).Top(9).Size(22, 22).Radius(6).Padding(0).FontSize(14).
+				Absolute().Right(70).Top(9).Size(22, 22).Radius(999).Padding(0).FontSize(14).
 				Transition(transMicroBadge)
 			cBg, cFg := p.surfaceSubtle, p.textMuted
 			if clearBtn.Hovered() {

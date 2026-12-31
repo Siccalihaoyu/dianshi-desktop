@@ -111,8 +111,8 @@ func (a *app) homeContinueWatchingSection(c *ui.Context, entries []historyEntry)
 	p := paletteFor(c)
 
 	ui.Column(c).Key("home-cw-section").FillWidth().Gap(8).Children(func() {
-		ui.Row(c).FillWidth().Height(28).Gap(8).AlignItems(ui.Center).Children(func() {
-			ui.Text(c, "继续观看").FontSize(15).Bold().TextColor(p.text).SingleLine().Shrink(0)
+		ui.Row(c).FillWidth().Gap(8).AlignItems(ui.Center).Children(func() {
+			ui.Text(c, "继续观看").FontSize(15).Bold().FixedLineHeight(20).TextColor(p.text).SingleLine().Shrink(0)
 			if len(entries) > 1 {
 				switcher := ui.Row(c).Key("cw-switcher").Height(24).Padding(0, 4).Gap(2).Radius(12).
 					Background(p.surface).Border(1, p.border).AlignItems(ui.Center).Shrink(0)
