@@ -37,16 +37,9 @@ func (a *app) musicHomeView(c *ui.Context, p appPalette) {
 	m.mu.Unlock()
 
 	ui.Column(c).Fill().Gap(16).Children(func() {
-		ui.Column(c).Gap(6).Children(func() {
-			ui.Text(c, "MUSIC").FontSize(artMicro).Bold().LetterSpacing(2.6).
-				TextColor(p.accentLightText).SingleLine()
-			ui.Text(c, "音乐").FontSize(artH1).Bold().LetterSpacing(-0.8).
-				TextShadow(0, 8, 22, ui.RGBA(0, 0, 0, 0.30)).SingleLine()
-			ui.Text(c, "推荐歌单、排行榜，点开就能听。").FontSize(artBody).TextColor(p.textMuted).SingleLine()
-		})
 		ui.Row(c).FillWidth().Gap(10).AlignItems(ui.Center).Children(func() {
 			sf := ui.SearchField(c, &a.music.query).Label("音乐搜索").
-				Placeholder("歌名、歌手或专辑").Grow(1).MinWidth(0).Radius(999)
+				Placeholder("歌名、歌手或专辑").Grow(1).MaxWidth(560).MinWidth(0).Radius(999)
 			sfBorder := p.borderControl
 			if sf.Hovered() {
 				sfBorder = ui.RGBA(255, 255, 255, 0.22)

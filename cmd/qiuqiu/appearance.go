@@ -60,27 +60,26 @@ func appearanceGroups() []appearanceGroup {
 // own wallpaper when it has one — so what you see is what the app becomes.
 func (a *app) appearanceView(c *ui.Context) {
 	p := paletteFor(c)
-	stageW, _ := c.Size()
-	cols := int((stageW - 60 - 40) / 190)
+	winW, _ := c.Size()
+	sideW, _ := a.sidebarLayout(winW)
+	contentWidth := max(0, winW-20-sideW-10-16)
+	// The wall fills whatever width the window gives it: columns come from the
+	// real content width, and the tiles stretch to share it evenly instead of
+	// leaving half the page empty on a wide screen.
+	const tileGap, tileMin = 14, 176
+	cols := int((contentWidth + tileGap) / (tileMin + tileGap))
 	if cols < 2 {
 		cols = 2
 	}
-	if cols > 4 {
-		cols = 4
+	if cols > 9 {
+		cols = 9
+	}
+	tileW := (contentWidth - float32(tileGap)*float32(cols-1)) / float32(cols)
+	if tileW < tileMin {
+		tileW = tileMin
 	}
 	groups := appearanceGroups()
 	ui.Column(c.Key("appearance-page")).Fill().Gap(16).Children(func() {
-		ui.Row(c).FillWidth().AlignItems(ui.End).Children(func() {
-			ui.Column(c).Gap(4).Grow(1).MinWidth(0).Children(func() {
-				ui.Text(c, "APPEARANCE").FontSize(artMicro).Bold().LetterSpacing(2.6).
-					TextColor(p.accentLightText).SingleLine()
-				ui.Text(c, "外观").FontSize(artH1).Bold().LetterSpacing(-0.8).
-					TextShadow(0, 8, 22, ui.RGBA(0, 0, 0, 0.30)).SingleLine()
-				ui.Text(c, "共三类外观：图片壁纸、深色、浅色日光。布局与操作一行不动，只换配色、圆角与背景。").
-					FontSize(artBody).TextColor(p.textMuted).SingleLine()
-			})
-			statPill(c, fmt.Sprintf("%d 套", len(appSkins)), true)
-		})
 		ui.Scroll(c.Key("appearance-scroll")).Fill().Gap(22).ScrollbarStyle(scrollbarStyle(p)).Children(func() {
 			for _, g := range groups {
 				if len(g.Items) == 0 {
@@ -105,9 +104,9 @@ func (a *app) appearanceView(c *ui.Context) {
 						if end > len(g.Items) {
 							end = len(g.Items)
 						}
-						ui.Row(c).FillWidth().Gap(14).AlignItems(ui.Start).Children(func() {
+						ui.Row(c).FillWidth().Gap(tileGap).AlignItems(ui.Start).Children(func() {
 							for i := start; i < end; i++ {
-								a.appearanceTile(c, p, g.Items[i])
+								a.appearanceTile(c, p, g.Items[i], tileW)
 							}
 						})
 					}
@@ -136,11 +135,13 @@ func paletteForSkin(s *skinSpec) appPalette {
 }
 
 // appearanceTile is one skin card: a live preview strip, the name, and the mood.
-func (a *app) appearanceTile(c *ui.Context, p appPalette, s *skinSpec) {
+func (a *app) appearanceTile(c *ui.Context, p appPalette, s *skinSpec, tileW float32) {
 	selected := a.skin == s.ID
 	sp := paletteForSkin(s)
-	tile := ui.Column(c.Key("skin-tile-" + s.ID)).Width(176).Shrink(0).Gap(9).Padding(9).Radius(14).
+	tile := ui.Column(c.Key("skin-tile-" + s.ID)).Width(tileW).Shrink(0).Gap(9).Padding(9).Radius(14).
 		Cursor(ui.CursorPointer).Label("应用外观 " + s.Name).Tooltip(s.Tag)
+	// The strip keeps the 16:9 shape of a wallpaper at any tile width.
+	previewH := tileW * 9 / 16
 
 	bg := p.surface
 	border := p.border
@@ -156,7 +157,7 @@ func (a *app) appearanceTile(c *ui.Context, p appPalette, s *skinSpec) {
 	applyPressPose(tile)
 
 	tile.Children(func() {
-		preview := ui.Box(c).FillWidth().Height(94).Radius(10).Clip().
+		preview := ui.Box(c).FillWidth().Height(previewH).Radius(10).Clip().
 			LinearGradient(sp.backdrop).PassThrough()
 		preview.Children(func() {
 			if thumb := wallArtThumb(s.Art); thumb != nil {
@@ -180,7 +181,7 @@ func (a *app) appearanceTile(c *ui.Context, p appPalette, s *skinSpec) {
 					Background(p.accentSoft).Border(1, p.accentPillBorder).PassThrough()
 			}
 		})
-		ui.Text(c, s.Name).FontSize(12.5).Bold().TextColor(p.text).SingleLine().Width(158)
+		ui.Text(c, s.Name).FontSize(12.5).Bold().TextColor(p.text).SingleLine().Width(tileW - 18)
 		ui.Row(c).FillWidth().Gap(6).AlignItems(ui.Center).Children(func() {
 			ui.Text(c, s.Tag).FontSize(11).TextColor(p.textFaint).SingleLine().Grow(1)
 		})

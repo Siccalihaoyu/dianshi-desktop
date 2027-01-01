@@ -1406,30 +1406,31 @@ func (a *app) liveView(c *ui.Context) {
 		showSearch := len(live.channels) > 20 || live.query != ""
 		showLoading := !showSources && len(live.channels) == 0 && a.running(jobLive)
 		groups := live.groups()
-		kindTitle, kindUnit := "直播", "频道"
+		kindUnit := "频道"
 		if live.radioOnly {
-			kindTitle, kindUnit = "电台", "电台"
+			kindUnit = "电台"
 		}
-		if len(live.channels) > 0 {
-			ui.Row(c).FillWidth().Padding(0, scrollGutter, 0, 0).AlignItems(ui.Start).Gap(14).Children(func() {
-				ui.Column(c).Gap(5).Grow(1).MinWidth(0).Children(func() {
-					overline := "LIVE"
-					if live.radioOnly {
-						overline = "RADIO"
-					}
-					ui.Text(c, overline).FontSize(artMicro).Bold().LetterSpacing(2.6).
-						TextColor(p.accentLightText).SingleLine()
-					ui.Text(c, kindTitle).FontSize(artH1).Bold().LetterSpacing(-0.8).
-						TextShadow(0, 8, 22, ui.RGBA(0, 0, 0, 0.30)).SingleLine()
-					subtitle := fmt.Sprintf("%d 个%s · %d 个分组", len(live.filteredChannels(false)), kindUnit, len(groups))
-					if showSources {
-						subtitle += fmt.Sprintf(" · %d 个来源", len(tabSources))
-					}
-					ui.Text(c, subtitle).FontSize(artBody).TextColor(p.textMuted).SingleLine().
-						FontFeatures("tnum").ContentTransition(ctNumeric)
-				})
+		// One control line opens the page: the source tabs and the search sit on
+		// the same row, so the channel wall starts right under them. The section
+		// no longer carries a title block — the sidebar names the page, and every
+		// row saved goes to the channels.
+		if len(live.channels) > 0 || showLoading || showSearch {
+			ui.Row(c).FillWidth().Padding(0, scrollGutter, 0, 0).AlignItems(ui.Center).Gap(14).Children(func() {
+				if showSources {
+					ui.ScrollHorizontal(c).Key("live-source-tabs").Grow(1).MinWidth(0).Gap(18).
+						Scrollbars(false).AlignItems(ui.End).Children(func() {
+						for _, i := range tabSources {
+							source := live.sources[i]
+							if underlineTab(c, "live-source", fmt.Sprintf("live-source-%d", i), source.Name, i == live.selectedSource).Clicked() {
+								a.loadLiveSource(i)
+							}
+						}
+					})
+				} else {
+					ui.Spacer(c)
+				}
 				if showSearch {
-					sf := ui.SearchField(c, &live.query).Label("频道搜索").Placeholder("搜索" + kindUnit).Width(230).Radius(999)
+					sf := ui.SearchField(c, &live.query).Label("频道搜索").Placeholder("搜索" + kindUnit).Width(230).Radius(999).Shrink(0)
 					sfBorder := p.border
 					if sf.Hovered() {
 						sfBorder = p.borderControl
@@ -1444,20 +1445,8 @@ func (a *app) liveView(c *ui.Context) {
 						live.channelList = ui.ListState{}
 					}
 				} else if showLoading {
-					ui.Text(c, "正在读取频道…").FontSize(listSummaryFontSize).TextColor(p.textFaint).SingleLine()
+					ui.Text(c, "正在读取频道…").FontSize(listSummaryFontSize).TextColor(p.textFaint).SingleLine().Shrink(0)
 				}
-			})
-		}
-		if showSources {
-			ui.Column(c).FillWidth().Padding(0, scrollGutter, 0, 0).Gap(0).Children(func() {
-				ui.ScrollHorizontal(c).FillWidth().Gap(18).Scrollbars(false).Children(func() {
-					for _, i := range tabSources {
-						source := live.sources[i]
-						if underlineTab(c, "live-source", fmt.Sprintf("live-source-%d", i), source.Name, i == live.selectedSource).Clicked() {
-							a.loadLiveSource(i)
-						}
-					}
-				})
 			})
 		}
 		if len(live.channels) == 0 {

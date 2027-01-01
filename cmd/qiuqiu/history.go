@@ -808,12 +808,6 @@ func (a *app) historyView(c *ui.Context) {
 		return
 	}
 	ui.Column(c).Fill().Gap(14).Children(func() {
-		ui.Column(c).FillWidth().Padding(0, scrollGutter, 0, 0).Gap(5).Children(func() {
-			ui.Text(c, "HISTORY").FontSize(artMicro).Bold().LetterSpacing(2.6).
-				TextColor(p.accentLightText).SingleLine()
-			ui.Text(c, "历史").FontSize(34).Bold().LetterSpacing(-1.2).
-				TextShadow(0, 8, 22, ui.RGBA(0, 0, 0, 0.30)).SingleLine()
-		})
 		ui.Row(c).FillWidth().Padding(0, scrollGutter, 0, 0).Gap(10).AlignItems(ui.Center).Children(func() {
 			ui.Text(c, "观看记录仅保存在本机").FontSize(listSummaryFontSize).TextColor(p.textMuted).Grow(1)
 			a.localPosterSettingsButton(c)

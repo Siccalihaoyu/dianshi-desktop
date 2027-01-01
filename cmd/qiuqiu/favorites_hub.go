@@ -149,14 +149,6 @@ func (a *app) favoritesCategoryTabs(c *ui.Context) {
 	}
 	current := a.favCategory()
 	ui.Column(c).FillWidth().Padding(0, scrollGutter, 0, 0).Gap(12).Children(func() {
-		ui.Column(c).Gap(5).Children(func() {
-			ui.Text(c, "COLLECTION").FontSize(artMicro).Bold().LetterSpacing(2.6).
-				TextColor(p.accentLightText).SingleLine()
-			ui.Text(c, "收藏").FontSize(artH1).Bold().LetterSpacing(-0.8).
-				TextShadow(0, 8, 22, ui.RGBA(0, 0, 0, 0.30)).SingleLine()
-			ui.Text(c, "追剧、电视台和音乐收藏，都收在这一页。").FontSize(artBody).
-				TextColor(p.textMuted).SingleLine()
-		})
 		ui.Row(c).FillWidth().AlignItems(ui.Center).Gap(18).Children(func() {
 			ui.ScrollHorizontal(c).Grow(1).MinWidth(0).Gap(8).Scrollbars(false).Children(func() {
 				for _, spec := range specs {

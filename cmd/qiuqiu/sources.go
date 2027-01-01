@@ -140,14 +140,6 @@ func (a *app) sourcesView(c *ui.Context) {
 	}
 
 	ui.Column(c).Fill().Gap(12).Children(func() {
-		ui.Column(c).Gap(5).Padding(0, scrollGutter, 0, 0).Children(func() {
-			ui.Text(c, "SOURCES").FontSize(artMicro).Bold().LetterSpacing(2.6).
-				TextColor(p.accentLightText).SingleLine()
-			ui.Text(c, "片源管理").FontSize(artH1).Bold().LetterSpacing(-0.8).
-				TextShadow(0, 8, 22, ui.RGBA(0, 0, 0, 0.30)).SingleLine()
-			ui.Text(c, "站点健康、网盘授权和直播源都在这一页。").
-				FontSize(artBody).TextColor(p.textMuted).SingleLine()
-		})
 		ui.Row(c).FillWidth().Padding(0, scrollGutter, 0, 0).Wrap().Gap(10).AlignItems(ui.Center).Justify(ui.SpaceBetween).Children(func() {
 			ui.Row(c).Gap(20).AlignItems(ui.End).Children(func() {
 				if underlineTab(c, "sources-pillar", "sources-tab-vod", vodTabText, a.sourcesTab == 0).Label("影视点播").Clicked() {

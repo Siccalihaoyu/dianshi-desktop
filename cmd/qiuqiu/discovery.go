@@ -397,22 +397,9 @@ func (a *app) homeView(c *ui.Context) {
 		})
 	}
 	ui.Scroll(c).Key("home-scroll").Label("首页内容").Fill().Gap(14).ScrollbarStyle(scrollbarStyle(p)).Children(func() {
-		ui.Column(c).FillWidth().Padding(0, scrollGutter, 2, 0).Gap(6).Children(func() {
-			ui.Text(c, "今晚看什么").FontSize(artMicro).Bold().LetterSpacing(2.6).
-				TextColor(p.accentLightText).SingleLine()
-			ui.Text(c, "首页").FontSize(34).Bold().LetterSpacing(-1.2).
-				TextShadow(0, 10, 26, ui.RGBA(0, 0, 0, 0.34)).SingleLine()
-			subtitle := "从豆瓣热榜挑一部，或在片库里直接搜索"
-			switch {
-			case hasCW && hasFav:
-				subtitle = "接着上次的进度看，追剧里有新集在等你"
-			case hasCW:
-				subtitle = "接着上次的进度看，或从豆瓣热榜挑一部"
-			case hasFav:
-				subtitle = "追剧里有新集在等你，也可以逛逛豆瓣热榜"
-			}
-			ui.Text(c, subtitle).FontSize(13).TextColor(p.textMuted).SingleLine()
-		})
+		// Content first: no page title block. The sidebar already says where you
+		// are, so the billboard opens the page the way a streaming home screen
+		// should, and nothing sits between the search bar and the first poster.
 		// Billboard first: one recommendation, full width, the way a streaming
 		// home screen leads with a single title instead of a wall of posters.
 		if d.tab != "sites" && len(list.feed.Subjects) > 0 {
