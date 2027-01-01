@@ -1145,9 +1145,15 @@ func (a *app) playerBufferingCenter(c *ui.Context) {
 			})
 		})
 
-		// The read-out sits low, like a subtitle strip: the set stays the
-		// subject of the frame and the bar reads as part of the scene.
-		ui.Box(c).Absolute().Left(0).Right(0).Bottom(56).PassThrough().Children(func() {
+		// The read-out stands in the room below the set and above the transport
+		// dock: clear of the playback bar even while it is up, so the name and
+		// the dial never sit under the controls.
+		_, winH := c.Size()
+		readoutBottom := float32(148)
+		if winH <= 500 {
+			readoutBottom = 96
+		}
+		ui.Box(c).Absolute().Left(0).Right(0).Bottom(readoutBottom).PassThrough().Children(func() {
 			ui.Column(c).AlignItems(ui.Center).Gap(0).Children(func() {
 				if name := a.bufferingTitle(); name != "" {
 					ui.Text(c, name).FontSize(30).Bold().TextColor(playerText).
