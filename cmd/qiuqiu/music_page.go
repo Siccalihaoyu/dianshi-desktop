@@ -93,9 +93,9 @@ func (a *app) musicHomeView(c *ui.Context, p appPalette) {
 			}
 			if len(charts) > 0 {
 				sectionTitle(c, "排行榜", len(charts), "榜")
-				ui.Row(c).FillWidth().Gap(14).AlignItems(ui.Start).Children(func() {
+				ui.Row(c).FillWidth().Gap(14).AlignItems(ui.Stretch).Children(func() {
 					for i, pl := range charts {
-						a.musicPlaylistCard(c, p, pl, i, true)
+						a.musicChartRow(c, p, pl, i, len(charts))
 					}
 				})
 			}
@@ -117,6 +117,53 @@ func (a *app) musicHomeView(c *ui.Context, p appPalette) {
 			a.musicRadioCrossLink(c)
 		})
 	})
+}
+
+// musicChartRow is one chart in the charts strip: a horizontal card that shares
+// the row width with its siblings, so four charts fill the page instead of
+// huddling in the top-left corner.
+func (a *app) musicChartRow(c *ui.Context, p appPalette, pl musicPlaylist, index, total int) {
+	card := ui.Row(c.Key(fmt.Sprintf("music-chart-%s-%d", pl.ID, index))).Grow(1).MinWidth(0).
+		Height(88).Padding(10).Gap(12).Radius(16).AlignItems(ui.Center).
+		Cursor(ui.CursorPointer).Label("打开榜单 " + pl.Name).Tooltip(pl.Name)
+	bg := p.surface
+	border := p.border
+	if card.Hovered() {
+		bg, border = p.surfaceHover, p.borderControl
+	}
+	card.Background(card.AnimateColor("music-chart-bg", bg, animColor)).
+		Border(1, card.AnimateColor("music-chart-bd", border, animColor))
+	card.Children(func() {
+		cover := ui.Box(c).Size(68, 68).Radius(12).Clip().Shrink(0).
+			Background(p.surfaceSubtle).
+			Border(1, ui.RGBA(255, 255, 255, 0.08)).
+			Shadow(0, 10, 22, 0, ui.RGBA(0, 0, 0, 0.32))
+		if card.Hovered() {
+			cover.Shadow(0, 16, 30, 0, ui.RGBA(0, 0, 0, 0.48)).
+				Shadow(0, 12, 28, 0, p.accent.Alpha(0.18))
+		}
+		cover.Children(func() {
+			applyPosterImage(c, cover, a.poster(c, pl.Cover))
+		})
+		ui.Column(c).Grow(1).MinWidth(0).Gap(3).Children(func() {
+			ui.Row(c).FillWidth().Gap(6).AlignItems(ui.Center).Children(func() {
+				ui.Text(c, fmt.Sprintf("%02d", index+1)).FontSize(10).Bold().LetterSpacing(0.8).
+					FontFeatures("tnum").TextColor(p.accentText).Shrink(0)
+				ui.Text(c, truncateMusicLabel(pl.Name, 12)).FontSize(13).Bold().
+					LetterSpacing(-0.1).TextColor(p.text).SingleLine().Grow(1).MinWidth(0)
+			})
+			if pl.PlayCount > 0 {
+				ui.Text(c, musicPlayCountLabel(pl.PlayCount)+" 播放").FontSize(11).
+					FontFeatures("tnum").TextColor(p.textFaint).SingleLine()
+			} else {
+				ui.Text(c, "榜单").FontSize(11).TextColor(p.textFaint).SingleLine()
+			}
+		})
+	})
+	applyCardPose(card)
+	if card.Clicked() {
+		a.openMusicPlaylist(pl)
+	}
 }
 
 // musicPlaylistCard is one shelf tile: square artwork, name, play count.
