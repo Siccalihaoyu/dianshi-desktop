@@ -35,12 +35,15 @@ func TestCNTVChannelCodeMapsChannelNames(t *testing.T) {
 }
 
 func TestSupportsReplayAndDays(t *testing.T) {
+	// A CCTV channel is replayable only once the web schedule was actually
+	// checked, so the static helpers stay silent about it instead of promising
+	// seven days the platform may not hold.
 	cctv := Channel{Name: "CCTV-13 新闻"}
-	if !SupportsReplay(cctv) {
-		t.Fatal("CCTV channel should support replay through the web schedule")
+	if SupportsReplay(cctv) {
+		t.Fatal("a CCTV channel replays only through the checked web schedule, not by name alone")
 	}
-	if days := ReplayDays(cctv); days != CNTVReplayDays {
-		t.Fatalf("ReplayDays(cctv) = %d; want %d", days, CNTVReplayDays)
+	if days := ReplayDays(cctv); days != 0 {
+		t.Fatalf("ReplayDays(cctv) = %d; want 0 before the schedule is verified", days)
 	}
 	declared := Channel{
 		Name:          "湖南卫视",

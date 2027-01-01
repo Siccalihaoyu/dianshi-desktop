@@ -25,6 +25,7 @@ type liveFilterCache struct {
 	group      string
 	query      string
 	favVersion uint64
+	replayVer  uint64
 	radio      bool
 	indices    []int
 	valid      bool
@@ -99,6 +100,7 @@ type liveBrowser struct {
 	catchupCountCache        int
 	catchupCountCachePtr     *iptv.Channel
 	catchupCountCacheLen     int
+	catchupCountCacheVer     uint64
 	catchupCountCacheRadio   bool
 	catchupCountCacheValid   bool
 	filteredAllCache         liveFilterCache
@@ -245,11 +247,13 @@ func (l *liveBrowser) favoriteCount() int {
 	return count
 }
 
-// catchupCount is how many of the channels in this browser carry replay
-// metadata, which is what the 「可回看」 group lists.
-func (l *liveBrowser) catchupCount() int {
+// catchupCount is how many channels in this browser can really replay a past
+// programme, which is what the 「可回看」 group lists. A channel only counts once
+// its replay has been confirmed, so the group never overstates.
+func (l *liveBrowser) catchupCount(day time.Time) int {
 	ptr, n := channelsPtr(l.channels), len(l.channels)
-	if l.catchupCountCacheValid && l.catchupCountCachePtr == ptr && l.catchupCountCacheLen == n && l.catchupCountCacheRadio == l.radioOnly {
+	ver := cntvCache.version()
+	if l.catchupCountCacheValid && l.catchupCountCachePtr == ptr && l.catchupCountCacheLen == n && l.catchupCountCacheRadio == l.radioOnly && l.catchupCountCacheVer == ver {
 		return l.catchupCountCache
 	}
 	count := 0
@@ -257,16 +261,23 @@ func (l *liveBrowser) catchupCount() int {
 		if isRadioChannel(ch) != l.radioOnly {
 			continue
 		}
-		if iptv.SupportsReplay(ch) {
+		if liveChannelReplays(ch, day) {
 			count++
 		}
 	}
 	l.catchupCountCache = count
 	l.catchupCountCachePtr = ptr
 	l.catchupCountCacheLen = n
+	l.catchupCountCacheVer = ver
 	l.catchupCountCacheRadio = l.radioOnly
 	l.catchupCountCacheValid = true
 	return count
+}
+
+// liveChannelReplays is the one rule for "this channel can replay": the playlist
+// declares catchup, or the CCTV platform was confirmed to hold a past programme.
+func liveChannelReplays(ch iptv.Channel, day time.Time) bool {
+	return iptv.SupportsReplay(ch) || cntvReplayVerified(ch, day)
 }
 
 func (l *liveBrowser) filteredChannels(withQuery bool) []int {
@@ -278,10 +289,12 @@ func (l *liveBrowser) filteredChannels(withQuery bool) []int {
 	}
 	ptr, n := channelsPtr(l.channels), len(l.channels)
 	favVer := l.state.version
-	if cache.valid && cache.ptr == ptr && cache.length == n && cache.group == l.group && cache.query == query && cache.radio == l.radioOnly && cache.favVersion == favVer {
+	replayVer := cntvCache.version()
+	if cache.valid && cache.ptr == ptr && cache.length == n && cache.group == l.group && cache.query == query && cache.radio == l.radioOnly && cache.favVersion == favVer && cache.replayVer == replayVer {
 		return cache.indices
 	}
 	indices := make([]int, 0, n)
+	day := time.Now()
 	for i, channel := range l.channels {
 		if isRadioChannel(channel) != l.radioOnly {
 			continue
@@ -291,7 +304,7 @@ func (l *liveBrowser) filteredChannels(withQuery bool) []int {
 				continue
 			}
 		} else if l.group == liveGroupCatchup {
-			if !iptv.SupportsReplay(channel) {
+			if !liveChannelReplays(channel, day) {
 				continue
 			}
 		} else if l.group != "" && channel.Group != l.group {
@@ -322,6 +335,7 @@ func (l *liveBrowser) filteredChannels(withQuery bool) []int {
 		group:      l.group,
 		query:      query,
 		favVersion: favVer,
+		replayVer:  replayVer,
 		radio:      l.radioOnly,
 		indices:    indices,
 		valid:      true,
@@ -1293,12 +1307,13 @@ func tidyChannelName(name string) string {
 	return "CCTV-" + num + tail
 }
 
-// liveCatchupBadge marks a channel card whose playlist can replay past
-// programmes, with the length of the replay window when the playlist says.
-func liveCatchupBadge(c *ui.Context, p appPalette, ch iptv.Channel) {
+// liveCatchupBadge marks a channel card that can really replay a past
+// programme, with the length of the replay window. It is drawn only after the
+// platform confirmed a replay exists, so no card promises what it cannot play.
+func liveCatchupBadge(c *ui.Context, p appPalette, ch iptv.Channel, days int) {
 	label := "可回看"
 	hint := "该频道支持回放已播出的节目"
-	if days := iptv.ReplayDays(ch); days > 0 {
+	if days > 0 {
 		label = fmt.Sprintf("回看 %d 天", days)
 		hint = fmt.Sprintf("该频道支持回放最近 %d 天已播出的节目", days)
 	}
@@ -1410,7 +1425,13 @@ func (a *app) liveChannelCard(c *ui.Context, index int, isLast bool) {
 						meta = strings.Join(parts, "   ·   ")
 					}
 				}
-				canReplay := !live.radioOnly && iptv.SupportsReplay(channel)
+				canReplay := false
+				replayDays := 0
+				if !live.radioOnly {
+					a.ensureCNTVProbe(channel, a.liveNow())
+					replayDays = replayWindowDays(channel, a.liveNow())
+					canReplay = replayDays > 0
+				}
 				if meta != "" || canReplay {
 					ui.Row(c).FillWidth().Gap(8).AlignItems(ui.Center).Children(func() {
 						if meta != "" {
@@ -1421,7 +1442,7 @@ func (a *app) liveChannelCard(c *ui.Context, index int, isLast bool) {
 						// The replay window sits on the metadata line so the
 						// station name keeps its full width.
 						if canReplay {
-							liveCatchupBadge(c, p, channel)
+							liveCatchupBadge(c, p, channel, replayDays)
 						}
 					})
 				}
@@ -1573,7 +1594,8 @@ func (a *app) liveView(c *ui.Context) {
 		}
 		catchupCount := 0
 		if !live.radioOnly {
-			catchupCount = live.catchupCount()
+			a.prewarmCNTVReplay()
+			catchupCount = live.catchupCount(a.liveNow())
 		}
 		if catchupCount == 0 && live.group == liveGroupCatchup {
 			live.group = ""

@@ -6,6 +6,7 @@ import (
 	"net/http/httptest"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/arixbit/qiuqiu-desktop/internal/iptv"
 	"github.com/egoist/mygo/ui"
@@ -43,7 +44,7 @@ func TestLiveCatchupGroupAndBadge(t *testing.T) {
 	if !tt.HasText("回看 7 天") {
 		t.Fatalf("the 7-day channel carried no badge: %v", tt.Texts())
 	}
-	if got := a.live.catchupCount(); got != 2 {
+	if got := a.live.catchupCount(time.Now()); got != 2 {
 		t.Fatalf("catchupCount = %d, want 2", got)
 	}
 
@@ -65,7 +66,7 @@ func TestLiveWithoutCatchupShowsNoReplayEntry(t *testing.T) {
 	if tt.HasText("可回看") || tt.HasText("回看 7 天") {
 		t.Fatalf("a playlist without replay metadata still offered replay: %v", tt.Texts())
 	}
-	if got := a.live.catchupCount(); got != 0 {
+	if got := a.live.catchupCount(time.Now()); got != 0 {
 		t.Fatalf("catchupCount = %d, want 0", got)
 	}
 }

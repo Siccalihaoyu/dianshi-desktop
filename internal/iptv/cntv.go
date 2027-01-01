@@ -91,25 +91,23 @@ func CNTVChannelCode(name string) (string, bool) {
 	return "cctv" + strconv.Itoa(num), true
 }
 
-// SupportsReplay reports whether past programmes of this channel can be played
-// back: either the playlist itself carries catchup metadata, or the channel is
-// on the CCTV web schedule, which exposes seven days of on-demand replay.
+// SupportsReplay reports whether the playlist itself carries catchup metadata,
+// i.e. a replay address can be built without asking any web service.
+//
+// The CCTV web schedule can replay some channels too, but not every programme it
+// lists was published on demand. Whether a channel or a single slot really
+// replays is therefore decided at runtime from CNTVReplayIndex, and only then
+// marked in the interface.
 func SupportsReplay(ch Channel) bool {
-	if SupportsCatchup(ch) {
-		return true
-	}
-	_, ok := CNTVChannelCode(ch.Name)
-	return ok
+	return SupportsCatchup(ch)
 }
 
-// ReplayDays reports the replay window for a channel, so the interface can
-// state it on the card.
+// ReplayDays reports the replay window the playlist declares, so the interface
+// can state it on the card. Channels replayed through the CCTV web schedule
+// report their window only once a replay has actually been confirmed.
 func ReplayDays(ch Channel) int {
 	if ch.CatchupDays > 0 {
 		return ch.CatchupDays
-	}
-	if _, ok := CNTVChannelCode(ch.Name); ok {
-		return CNTVReplayDays
 	}
 	return 0
 }
@@ -220,6 +218,185 @@ func ResolveCNTVReplay(ctx context.Context, client *http.Client, code string, da
 	return "", "", ErrCNTVNoReplay
 }
 
+// CNTVReplayProbe checks cheaply whether a channel-day has any replayable
+// programme at all: it walks the schedule newest first, resolves each column
+// once, and stops at the first clip it can confirm. A card may only advertise
+// replay when this returns true.
+func CNTVReplayProbe(ctx context.Context, client *http.Client, code string, day time.Time) (string, bool, error) {
+	if client == nil {
+		client = defaultEPGClient()
+	}
+	guide, err := FetchCNTVGuide(ctx, client, code, day)
+	if err != nil {
+		return "", false, err
+	}
+	now := time.Now()
+	triedColumns := map[string]bool{}
+	tried := 0
+	for i := len(guide) - 1; i >= 0 && tried < 6; i-- {
+		prog := guide[i]
+		if prog.End.After(now) {
+			continue
+		}
+		fresh := false
+		for _, raw := range []string{prog.ColumnURL, prog.ColumnVideos} {
+			if raw != "" && !triedColumns[raw] {
+				fresh = true
+			}
+		}
+		if !fresh {
+			continue
+		}
+		for _, raw := range []string{prog.ColumnURL, prog.ColumnVideos} {
+			if raw == "" || triedColumns[raw] {
+				continue
+			}
+			triedColumns[raw] = true
+			tried++
+			id, err := cntvColumnID(ctx, client, raw)
+			if err != nil || id == "" {
+				continue
+			}
+			if guid := cntvMatchVideo(cntvColumnPage(ctx, client, id, 1), prog.Start); guid != "" {
+				return fmt.Sprintf(cntvHLSTemplate, guid), true, nil
+			}
+		}
+	}
+	return "", false, nil
+}
+
+// CNTVReplayIndex maps the start of every programme of one channel-day onto the
+// on-demand address the platform really published for it. Programmes missing
+// from the map never made it to the on-demand pages, so the interface can hide
+// their replay button instead of offering one that fails after a click.
+func CNTVReplayIndex(ctx context.Context, client *http.Client, code string, day time.Time) (map[int64]string, error) {
+	if client == nil {
+		client = defaultEPGClient()
+	}
+	guide, err := FetchCNTVGuide(ctx, client, code, day)
+	if err != nil {
+		return nil, err
+	}
+	local := day.Local()
+	dayStart := time.Date(local.Year(), local.Month(), local.Day(), 0, 0, 0, 0, time.Local)
+	now := time.Now()
+	columnIDs := map[string]string{}
+	columnVideos := map[string][]cntvVideo{}
+	out := make(map[int64]string, len(guide))
+	for _, prog := range guide {
+		if prog.End.After(now) {
+			continue
+		}
+		for _, raw := range []string{prog.ColumnURL, prog.ColumnVideos} {
+			if raw == "" {
+				continue
+			}
+			id, seen := columnIDs[raw]
+			if !seen {
+				id, _ = cntvColumnID(ctx, client, raw)
+				columnIDs[raw] = id
+			}
+			if id == "" {
+				continue
+			}
+			videos, loaded := columnVideos[id]
+			if !loaded {
+				videos = cntvColumnVideos(ctx, client, id, dayStart)
+				columnVideos[id] = videos
+			}
+			if guid := cntvMatchVideo(videos, prog.Start); guid != "" {
+				out[prog.Start.Unix()] = fmt.Sprintf(cntvHLSTemplate, guid)
+				break
+			}
+		}
+	}
+	return out, nil
+}
+
+// cntvColumnVideos reads a column's newest clips until the listing reaches
+// dayStart, so every programme of the day is covered without asking for pages
+// the day cannot be on.
+func cntvColumnVideos(ctx context.Context, client *http.Client, columnID string, dayStart time.Time) []cntvVideo {
+	var out []cntvVideo
+	for page := 1; page <= 5; page++ {
+		list := cntvColumnPage(ctx, client, columnID, page)
+		if len(list) == 0 {
+			break
+		}
+		out = append(out, list...)
+		oldest, err := time.ParseInLocation("2006-01-02 15:04:05", strings.TrimSpace(list[len(list)-1].Time), time.Local)
+		if err != nil || oldest.Before(dayStart) {
+			break
+		}
+	}
+	return out
+}
+
+func cntvColumnPage(ctx context.Context, client *http.Client, columnID string, page int) []cntvVideo {
+	const perPage = 60
+	u := fmt.Sprintf(cntvColumnURL, url.QueryEscape(columnID), perPage, page)
+	body, err := cntvGet(ctx, client, u)
+	if err != nil {
+		return nil
+	}
+	var parsed struct {
+		Data struct {
+			List []cntvVideo `json:"list"`
+		} `json:"data"`
+	}
+	if err := json.Unmarshal(body, &parsed); err != nil {
+		return nil
+	}
+	return parsed.Data.List
+}
+
+// cntvMatchVideo picks the clip that aired at start, or "" when the column
+// never published this slot.
+func cntvMatchVideo(list []cntvVideo, start time.Time) string {
+	const exactWindow = 2 * time.Minute
+	nearestWindow := 45 * time.Minute
+	var best string
+	var bestDelta time.Duration
+	var near string
+	var nearDelta, nearLate time.Duration
+	for _, item := range list {
+		if item.GUID == "" {
+			continue
+		}
+		aired, err := time.ParseInLocation("2006-01-02 15:04:05", strings.TrimSpace(item.Time), time.Local)
+		if err != nil {
+			continue
+		}
+		delta := aired.Sub(start)
+		late := delta
+		if late < 0 {
+			late = -late
+		}
+		if late <= exactWindow && (best == "" || late < bestDelta) {
+			best, bestDelta = strings.TrimSpace(item.GUID), late
+		}
+		if late <= nearestWindow {
+			// Prefer a clip that begins at or just before the slot, so the
+			// replay opens at the moment the programme actually started.
+			startsEarly := delta <= 30*time.Second
+			better := near == ""
+			if !better && startsEarly != (nearLate <= 30*time.Second) {
+				better = startsEarly
+			}
+			if !better && startsEarly == (nearLate <= 30*time.Second) && late < nearDelta {
+				better = true
+			}
+			if better {
+				near, nearDelta, nearLate = strings.TrimSpace(item.GUID), late, delta
+			}
+		}
+	}
+	if best != "" {
+		return best
+	}
+	return near
+}
+
 // cntvColumnID reads the column identifier out of a CCTV column page.
 func cntvColumnID(ctx context.Context, client *http.Client, pageURL string) (string, error) {
 	body, err := cntvGet(ctx, client, pageURL)
@@ -244,70 +421,9 @@ type cntvVideo struct {
 // exact clock time: an exact hit wins, otherwise the closest clip aired within
 // the same block is used so long rolling programmes still replay.
 func cntvFindVideo(ctx context.Context, client *http.Client, columnID string, start time.Time) (string, bool) {
-	const perPage = 60
-	const exactWindow = 2 * time.Minute
-	nearestWindow := 45 * time.Minute
-	var near string
-	var nearDelta, nearLate time.Duration
-	for page := 1; page <= 3; page++ {
-		u := fmt.Sprintf(cntvColumnURL, url.QueryEscape(columnID), perPage, page)
-		body, err := cntvGet(ctx, client, u)
-		if err != nil {
-			break
-		}
-		var parsed struct {
-			Data struct {
-				List []cntvVideo `json:"list"`
-			} `json:"data"`
-		}
-		if err := json.Unmarshal(body, &parsed); err != nil || len(parsed.Data.List) == 0 {
-			break
-		}
-		var best string
-		var bestDelta time.Duration
-		for _, item := range parsed.Data.List {
-			if item.GUID == "" {
-				continue
-			}
-			aired, err := time.ParseInLocation("2006-01-02 15:04:05", strings.TrimSpace(item.Time), time.Local)
-			if err != nil {
-				continue
-			}
-			delta := aired.Sub(start)
-			late := delta
-			if late < 0 {
-				late = -late
-			}
-			if late <= exactWindow && (best == "" || late < bestDelta) {
-				best, bestDelta = strings.TrimSpace(item.GUID), late
-			}
-			if late <= nearestWindow {
-				// Prefer a clip that begins at or just before the slot, so the
-				// replay opens at the moment the programme actually started.
-				startsEarly := delta <= 30*time.Second
-				better := near == ""
-				if !better && startsEarly != (nearLate <= 30*time.Second) {
-					better = startsEarly
-				}
-				if !better && startsEarly == (nearLate <= 30*time.Second) && late < nearDelta {
-					better = true
-				}
-				if better {
-					near, nearDelta, nearLate = strings.TrimSpace(item.GUID), late, delta
-				}
-			}
-		}
-		if best != "" {
-			return best, true
-		}
-		// Newest first: once the whole page aired before the wanted slot the
-		// programme is older than anything still listed.
-		oldest, err := time.ParseInLocation("2006-01-02 15:04:05", strings.TrimSpace(parsed.Data.List[len(parsed.Data.List)-1].Time), time.Local)
-		if err == nil && oldest.Before(start.Add(-3*time.Hour)) {
-			break
-		}
-	}
-	return near, near != ""
+	videos := cntvColumnVideos(ctx, client, columnID, start.AddDate(0, 0, -2))
+	guid := cntvMatchVideo(videos, start)
+	return guid, guid != ""
 }
 
 // cntvGet fetches one CCTV web API endpoint the way a browser would.

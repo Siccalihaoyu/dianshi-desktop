@@ -82,13 +82,17 @@ type app struct {
 	// (in tests dispatch is nil), while cancelJob runs on the UI
 	// thread, so a slot's cancel function and generation are never
 	// touched without it.
-	jobsMu            sync.Mutex
-	jobs              [jobSlots]job
-	browser           browser
-	title             *titlePage
-	library           libraryBrowser
-	discovery         discoveryBrowser
-	live              liveBrowser
+	jobsMu    sync.Mutex
+	jobs      [jobSlots]job
+	browser   browser
+	title     *titlePage
+	library   libraryBrowser
+	discovery discoveryBrowser
+	live      liveBrowser
+	// cntvPrepared guards the one-off replay check that runs when the channel
+	// wall first appears, so the replay badges are only shown for channels that
+	// were confirmed to replay something.
+	cntvPrepared      bool
 	music             musicHub
 	musicFavs         musicFavoritesStore
 	favCategoryID     string

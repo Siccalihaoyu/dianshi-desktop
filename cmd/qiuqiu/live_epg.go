@@ -615,8 +615,7 @@ func (a *app) startCatchupPlayback(channelIndex, streamIndex int, prog iptv.Prog
 
 // replayDayChips renders the replay window's dates above the programme list so
 // the last seven days stay reachable instead of only today.
-func (a *app) replayDayChips(c *ui.Context, ch iptv.Channel, pad float32) {
-	days := iptv.ReplayDays(ch)
+func (a *app) replayDayChips(c *ui.Context, ch iptv.Channel, days int, pad float32) {
 	if days <= 0 {
 		return
 	}
@@ -672,8 +671,9 @@ func (a *app) panelChannelEPG(c *ui.Context, pad float32) {
 	ch := live.channels[live.playingChannel]
 	day := a.replayDay()
 	a.ensureCNTVGuide(ch, day)
-	if iptv.SupportsReplay(ch) {
-		a.replayDayChips(c, ch, pad)
+	a.ensureCNTVIndex(ch, day)
+	if days := a.panelReplayDays(ch); days > 0 {
+		a.replayDayChips(c, ch, days, pad)
 	}
 	progs := a.channelEPGPrograms(ch)
 	if len(progs) == 0 {
@@ -699,13 +699,18 @@ func (a *app) panelChannelEPG(c *ui.Context, pad float32) {
 	scrollOuterRight, scrollContentRight := panelScrollInsets(pad)
 	ui.Box(c).FillWidth().Grow(1).MinHeight(0).Padding(0, scrollOuterRight, 0, 0).Children(func() {
 		ui.Scroll(c).FillWidth().FillHeight().Padding(0, scrollContentRight, 0, pad).Gap(6).ScrollbarStyle(panelScrollbar).KeepScrollbars(true).Children(func() {
+			// The replay buttons appear only for the slots the platform really
+			// published on demand; while that is still being checked the list
+			// says so instead of showing buttons that would fail.
+			if a.cntvIndexPending(ch, day) {
+				ui.Row(c).FillWidth().Padding(2, 4).AlignItems(ui.Center).Children(func() {
+					ui.Text(c, "正在核对可回看的节目…").FontSize(11).TextColor(playerMutedText).SingleLine()
+				})
+			}
 			for i, prog := range progs {
 				isLive := prog.LiveAt(now)
 				isCatchup := live.catchupProgram != nil && live.catchupProgram.Start.Equal(prog.Start) && live.catchupProgram.Title == prog.Title
-				canReplay := prog.EndedAt(now) && iptv.SupportsReplay(ch)
-				if canReplay && iptv.SupportsCatchup(ch) {
-					_, canReplay = iptv.CatchupURL(ch, live.playingStream, prog, now)
-				}
+				replayURL, canReplay := a.programReplay(ch, day, prog, now)
 				bg := ui.RGBA(255, 255, 255, 0.05)
 				border := ui.RGBA(255, 255, 255, 0.08)
 				if isLive || isCatchup {
@@ -731,7 +736,11 @@ func (a *app) panelChannelEPG(c *ui.Context, pad float32) {
 					})
 					if canReplay {
 						if playerPopoverSmallChip(c, "回看", "回看 "+prog.Title, "回看 "+prog.Title).Clicked() {
-							a.playCatchupProgram(live.playingChannel, live.playingStream, prog)
+							if replayURL != "" {
+								a.startCatchupPlayback(live.playingChannel, live.playingStream, prog, replayURL, nil)
+							} else {
+								a.playCatchupProgram(live.playingChannel, live.playingStream, prog)
+							}
 						}
 					}
 				})
