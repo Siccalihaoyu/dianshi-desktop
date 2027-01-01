@@ -31,6 +31,7 @@ const (
 	channelThumbTimeout  = 13 * time.Second
 	channelThumbCacheCap = 128
 	channelThumbIndex    = "index.json"
+	channelThumbBlanks   = "blank.json"
 )
 
 type thumbRequest struct {
@@ -58,6 +59,10 @@ type channelThumbState struct {
 	// station.
 	names   map[string]string
 	pending int
+	// blank holds the digests whose feed never gave a picture worth showing:
+	// dead connections, and the slates some feeds park on between programmes.
+	// The wall gives those stations the waiting art instead of a logo tile.
+	blank map[string]bool
 }
 
 // ensureThumbIndexLocked loads the on-disk still frames into memory once.
@@ -69,9 +74,16 @@ func (a *app) ensureThumbIndexLocked() {
 	a.thumbs.indexed = true
 	a.thumbs.done = map[string]bool{}
 	a.thumbs.names = map[string]string{}
+	a.thumbs.blank = map[string]bool{}
 	dir := a.thumbsDirLocked()
 	if dir == "" {
 		return
+	}
+	if raw, err := os.ReadFile(filepath.Join(dir, channelThumbBlanks)); err == nil {
+		blank := map[string]bool{}
+		if json.Unmarshal(raw, &blank) == nil {
+			a.thumbs.blank = blank
+		}
 	}
 	entries, err := os.ReadDir(dir)
 	if err != nil {
@@ -114,6 +126,93 @@ func (a *app) saveThumbIndexLocked() {
 		return
 	}
 	_ = os.Rename(tmp, filepath.Join(dir, channelThumbIndex))
+}
+
+// saveBlankIndexLocked persists the digests whose feed has no picture to give.
+// Caller holds thumbs.mu.
+func (a *app) saveBlankIndexLocked() {
+	dir := a.thumbs.dir
+	if dir == "" {
+		return
+	}
+	raw, err := json.Marshal(a.thumbs.blank)
+	if err != nil {
+		return
+	}
+	tmp := filepath.Join(dir, channelThumbBlanks+".tmp")
+	if err := os.WriteFile(tmp, raw, 0o644); err != nil {
+		return
+	}
+	_ = os.Rename(tmp, filepath.Join(dir, channelThumbBlanks))
+}
+
+// markThumbBlank records that a station's feed has nothing to photograph, so
+// its card switches to the waiting art instead of a monogram tile.
+func (a *app) markThumbBlank(key string) {
+	if key == "" {
+		return
+	}
+	a.thumbs.mu.Lock()
+	a.ensureThumbIndexLocked()
+	if a.thumbs.blank[key] || a.thumbs.done[key] {
+		a.thumbs.mu.Unlock()
+		return
+	}
+	a.thumbs.blank[key] = true
+	a.saveBlankIndexLocked()
+	a.thumbs.mu.Unlock()
+	a.repaintThumbs()
+}
+
+// clearThumbBlank forgets the mark once a real frame arrives.
+func (a *app) clearThumbBlank(key string) {
+	if key == "" {
+		return
+	}
+	a.thumbs.mu.Lock()
+	defer a.thumbs.mu.Unlock()
+	a.ensureThumbIndexLocked()
+	if !a.thumbs.blank[key] {
+		return
+	}
+	delete(a.thumbs.blank, key)
+	a.saveBlankIndexLocked()
+}
+
+// markChannelBlank marks every line of a station as pictureless, which is what
+// happens when playback itself fails on all of them.
+func (a *app) markChannelBlank(ch iptv.Channel) {
+	for _, stream := range ch.Streams {
+		raw := strings.TrimSpace(stream.URL)
+		if raw == "" {
+			continue
+		}
+		a.markThumbBlank(thumbDigest(raw))
+	}
+}
+
+// channelThumbBlank reports whether the station's feed gave no picture at all,
+// which is the cue for the waiting art on its card.
+func (a *app) channelThumbBlank(ch iptv.Channel) bool {
+	raw := channelStreamURL(ch)
+	if raw == "" {
+		return false
+	}
+	key := thumbDigest(raw)
+	a.thumbs.mu.Lock()
+	a.ensureThumbIndexLocked()
+	blank := a.thumbs.blank[key] && !a.thumbs.done[key]
+	a.thumbs.mu.Unlock()
+	return blank
+}
+
+// repaintThumbs repaints so a cover change lands without waiting for the next
+// frame.
+func (a *app) repaintThumbs() {
+	if a.windowReady && a.window != nil {
+		a.window.Update(func() {})
+		a.window.Invalidate()
+	}
 }
 
 // hasChannelThumb reports whether the channel already has a captured still
@@ -435,6 +534,7 @@ func (a *app) captureChannelThumb(req thumbRequest) {
 	}
 	out := filepath.Join(dir, req.key+".png")
 	if st, err := os.Stat(out); err == nil && st.Size() >= channelThumbMinBytes {
+		a.clearThumbBlank(req.key)
 		return
 	}
 	tmp := out + ".tmp.png"
@@ -472,24 +572,29 @@ func (a *app) captureChannelThumb(req thumbRequest) {
 	// carries no picture (black fade, slate) is — the next one may be real.
 	if err := shoot(); err != nil {
 		os.Remove(tmp)
+		a.markThumbBlank(req.key)
 		return
 	}
 	if st, err := os.Stat(tmp); err != nil || st.Size() < channelThumbMinBytes {
 		os.Remove(tmp)
+		a.markThumbBlank(req.key)
 		return
 	}
 	if thumbLooksBlank(tmp) {
 		time.Sleep(1200 * time.Millisecond)
 		if err := shoot(); err != nil {
 			os.Remove(tmp)
+			a.markThumbBlank(req.key)
 			return
 		}
 		if st, err := os.Stat(tmp); err != nil || st.Size() < channelThumbMinBytes || thumbLooksBlank(tmp) {
 			os.Remove(tmp)
+			a.markThumbBlank(req.key)
 			return
 		}
 	}
 	_ = os.Rename(tmp, out)
+	a.clearThumbBlank(req.key)
 	a.thumbs.mu.Lock()
 	a.ensureThumbIndexLocked()
 	if !a.thumbs.done[req.key] {

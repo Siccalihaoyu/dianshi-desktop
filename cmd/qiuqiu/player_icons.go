@@ -26,6 +26,9 @@ var (
 	iconFullscreenExit  = ui.MustParseSVG([]byte(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9 4.5v3.2A1.3 1.3 0 0 1 7.7 9H4.5M19.5 9h-3.2A1.3 1.3 0 0 1 15 7.7V4.5M15 19.5v-3.2a1.3 1.3 0 0 1 1.3-1.3h3.2M4.5 15h3.2A1.3 1.3 0 0 1 9 16.3v3.2" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/></svg>`))
 	iconStarFilled      = ui.MustParseSVG([]byte(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 3.6l2.55 5.17 5.7.83-4.12 4.02.97 5.68L12 16.62 6.9 19.3l.97-5.68-4.12-4.02 5.7-.83z" fill="currentColor" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round"/></svg>`))
 	iconStarOutline     = ui.MustParseSVG([]byte(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 3.8l2.45 4.97 5.48.8-3.96 3.86.93 5.46L12 16.3l-4.9 2.59.93-5.46-3.96-3.86 5.48-.8z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></svg>`))
+	// iconCatchup marks a channel that can replay its past programmes: an arrow
+	// curving back on itself.
+	iconCatchup         = ui.MustParseSVG([]byte(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M19 12a7 7 0 1 1-2.3-5.2" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/><path d="M19.4 3.9v4.9h-4.9" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/></svg>`))
 
 	// Top HUD & Shell
 	iconBack         = ui.MustParseSVG([]byte(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M14.8 5.8L8.6 12l6.2 6.2" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>`))

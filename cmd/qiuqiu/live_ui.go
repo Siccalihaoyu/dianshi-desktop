@@ -94,6 +94,11 @@ type liveBrowser struct {
 	favCountCacheVer         uint64
 	favCountCacheRadio       bool
 	favCountCacheValid       bool
+	catchupCountCache        int
+	catchupCountCachePtr     *iptv.Channel
+	catchupCountCacheLen     int
+	catchupCountCacheRadio   bool
+	catchupCountCacheValid   bool
 	filteredAllCache         liveFilterCache
 	filteredQueryCache       liveFilterCache
 	thumbOrder               liveThumbOrder
@@ -238,6 +243,30 @@ func (l *liveBrowser) favoriteCount() int {
 	return count
 }
 
+// catchupCount is how many of the channels in this browser carry replay
+// metadata, which is what the 「可回看」 group lists.
+func (l *liveBrowser) catchupCount() int {
+	ptr, n := channelsPtr(l.channels), len(l.channels)
+	if l.catchupCountCacheValid && l.catchupCountCachePtr == ptr && l.catchupCountCacheLen == n && l.catchupCountCacheRadio == l.radioOnly {
+		return l.catchupCountCache
+	}
+	count := 0
+	for _, ch := range l.channels {
+		if isRadioChannel(ch) != l.radioOnly {
+			continue
+		}
+		if iptv.SupportsCatchup(ch) {
+			count++
+		}
+	}
+	l.catchupCountCache = count
+	l.catchupCountCachePtr = ptr
+	l.catchupCountCacheLen = n
+	l.catchupCountCacheRadio = l.radioOnly
+	l.catchupCountCacheValid = true
+	return count
+}
+
 func (l *liveBrowser) filteredChannels(withQuery bool) []int {
 	query := ""
 	cache := &l.filteredAllCache
@@ -257,6 +286,10 @@ func (l *liveBrowser) filteredChannels(withQuery bool) []int {
 		}
 		if l.group == liveGroupFavorites {
 			if !l.state.isFavorite(channel.Name) {
+				continue
+			}
+		} else if l.group == liveGroupCatchup {
+			if !iptv.SupportsCatchup(channel) {
 				continue
 			}
 		} else if l.group != "" && channel.Group != l.group {
@@ -1257,6 +1290,44 @@ func tidyChannelName(name string) string {
 	return "CCTV-" + num + tail
 }
 
+// liveCatchupBadge marks a channel card whose playlist can replay past
+// programmes, with the length of the replay window when the playlist says.
+func liveCatchupBadge(c *ui.Context, p appPalette, ch iptv.Channel) {
+	label := "可回看"
+	hint := "该频道支持回放已播出的节目"
+	if ch.CatchupDays > 0 {
+		label = fmt.Sprintf("回看 %d 天", ch.CatchupDays)
+		hint = fmt.Sprintf("该频道支持回放最近 %d 天已播出的节目", ch.CatchupDays)
+	}
+	ui.Row(c).Shrink(0).Height(18).Padding(0, 7).Radius(999).AlignItems(ui.Center).
+		Background(p.accentSoft).Border(1, p.accentBorder).Label(label).Tooltip(hint).Children(func() {
+		ui.Text(c, label).FontSize(9.5).Bold().TextColor(p.accentLightText).SingleLine()
+	})
+}
+
+// liveWaitingCover stands in for a station that gave no picture: a dead feed
+// or an ad slate. It borrows the loading screen's switched-off set so the wall
+// reads "waiting for signal" instead of "broken image".
+func (a *app) liveWaitingCover(c *ui.Context, p appPalette, w, h float32) {
+	ui.Box(c).Size(w, h).Radius(7).Clip().Background(p.surfaceSubtle).Border(1, p.border).
+		Center().Children(func() {
+		ui.Box(c).Absolute().Top(0).Left(0).Right(0).Bottom(0).PassThrough().Children(func() {
+			if still := loadBackdrop(); still != nil {
+				ui.Image(c, still).Fill().Fit(ui.Cover).Cache().PassThrough()
+			}
+			ui.Box(c).Fill().Background(ui.RGBA(3, 5, 10, 0.12)).PassThrough()
+		})
+		// The badge rides in its own absolute layer: the art above is absolute,
+		// so a flow child would be painted underneath it.
+		ui.Box(c).Absolute().Top(0).Left(0).Right(0).Bottom(0).Center().PassThrough().Children(func() {
+			ui.Row(c).Shrink(0).Height(15).Padding(0, 6).Radius(999).AlignItems(ui.Center).
+				Background(ui.RGBA(0, 0, 0, 0.52)).Label("等待信号").Children(func() {
+				ui.Text(c, "等待信号").FontSize(9).Bold().TextColor(ui.RGBA(255, 255, 255, 0.92)).SingleLine()
+			})
+		})
+	})
+}
+
 func (a *app) liveChannelCard(c *ui.Context, index int, isLast bool) {
 	live := &a.live
 	channel := live.channels[index]
@@ -1293,6 +1364,10 @@ func (a *app) liveChannelCard(c *ui.Context, index int, isLast bool) {
 			if live.radioOnly {
 				// Radio has no picture at all: a marked tile beats a grey hole.
 				a.channelLogoPlate(c, channel, 120, 68, radioMark(channel.Name))
+			} else if a.channelThumbBlank(channel) {
+				// Nothing to photograph ever showed up: show the waiting set
+				// rather than a logo tile over a station that cannot play.
+				a.liveWaitingCover(c, p, 120, 68)
 			} else if !a.liveThumbCover(c, channel, 120, 68, p.surfaceSubtle) {
 				a.channelLogoPlate(c, channel, 120, 68, channelMonogram(channel.Name))
 				a.queueChannelThumbs([]iptv.Channel{channel}, 1)
@@ -1305,6 +1380,9 @@ func (a *app) liveChannelCard(c *ui.Context, index int, isLast bool) {
 						cardTitle = radioTitle(channel.Name)
 					}
 					ui.Text(c, cardTitle).FontSize(14).Bold().TextColor(p.text).SingleLine().Grow(1).MinWidth(0)
+					if !live.radioOnly && iptv.SupportsCatchup(channel) {
+						liveCatchupBadge(c, p, channel)
+					}
 				})
 				epgNow, _ := a.channelEPGCurrent(channel)
 				nowTitle := ""
@@ -1488,11 +1566,19 @@ func (a *app) liveView(c *ui.Context) {
 			live.group = ""
 			live.resetLists = true
 		}
+		catchupCount := 0
+		if !live.radioOnly {
+			catchupCount = live.catchupCount()
+		}
+		if catchupCount == 0 && live.group == liveGroupCatchup {
+			live.group = ""
+			live.resetLists = true
+		}
 		if live.resetLists {
 			live.channelList, live.panelChannelList = ui.ListState{}, ui.ListState{}
 			live.resetLists = false
 		}
-		hasSidebar := len(groups) > 0 || hasFavs
+		hasSidebar := len(groups) > 0 || hasFavs || catchupCount > 0
 		ui.Row(c).Grow(1).FillWidth().MinHeight(0).Gap(16).Children(func() {
 			if hasSidebar {
 				ui.Scroll(c).Width(180).FillHeight().Padding(0, 10, 0, 0).Gap(2).ScrollbarStyle(scrollbarStyle(p)).Children(func() {
@@ -1507,6 +1593,14 @@ func (a *app) liveView(c *ui.Context) {
 						if liveGroupRow(c, "grp-fav", "收藏频道", "收藏频道", live.favoriteCount(), live.group == liveGroupFavorites, iconStarFilled, p.gold).Clicked() {
 							if live.group != liveGroupFavorites {
 								live.group = liveGroupFavorites
+								live.channelList, live.panelChannelList = ui.ListState{}, ui.ListState{}
+							}
+						}
+					}
+					if catchupCount > 0 {
+						if liveGroupRow(c, "grp-catchup", "可回看", "可回看频道", catchupCount, live.group == liveGroupCatchup, iconCatchup, p.accentLightText).Clicked() {
+							if live.group != liveGroupCatchup {
+								live.group = liveGroupCatchup
 								live.channelList, live.panelChannelList = ui.ListState{}, ui.ListState{}
 							}
 						}
@@ -1662,9 +1756,13 @@ func (a *app) advanceLive(p mediaPlayer) {
 	count := len(a.live.channels[a.live.playingChannel].Streams)
 	if a.live.attempts >= count {
 		a.status = fmt.Sprintf("该频道的 %d 条线路均未能启动，请稍后重试", count)
+		// Every line is dead: swap the card's cover for the waiting art so the
+		// wall stops advertising a station that cannot open.
+		a.markChannelBlank(a.live.channels[a.live.playingChannel])
 		return
 	}
 	if !a.startLiveChannel(a.live.playingChannel, (a.live.playingStream+1)%count, a.live.attempts) {
 		a.live.attempts = count
+		a.markChannelBlank(a.live.channels[a.live.playingChannel])
 	}
 }

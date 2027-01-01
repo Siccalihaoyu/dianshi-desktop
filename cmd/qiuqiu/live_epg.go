@@ -15,6 +15,11 @@ import (
 
 const liveGroupFavorites = "\x00favorites"
 
+// liveGroupCatchup is the virtual group that lists only the channels whose
+// playlist advertises replay (catchup) metadata: those are the ones whose past
+// programmes can actually be watched again.
+const liveGroupCatchup = "\x00catchup"
+
 type liveLastChannel struct {
 	SourceName  string    `json:"source_name,omitempty"`
 	SourceURL   string    `json:"source_url,omitempty"`
