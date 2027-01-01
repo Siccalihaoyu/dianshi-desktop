@@ -20,12 +20,24 @@ const (
 	contrastMark  = 3.0 // accent marks and controls (WCAG non-text minimum)
 )
 
-func srgbLinear(v uint8) float64 {
-	s := float64(v) / 255
-	if s <= 0.04045 {
-		return s / 12.92
+// srgbTable is srgbLinear for every one of the 256 channel values a ui.Color
+// can hold. The guard measures thousands of colours per palette and every one
+// of them went through math.Pow, which is the single hottest thing qiuqiu did
+// per frame; the sRGB curve only has 256 inputs.
+var srgbTable = func() (t [256]float64) {
+	for v := 0; v < 256; v++ {
+		s := float64(v) / 255
+		if s <= 0.04045 {
+			t[v] = s / 12.92
+			continue
+		}
+		t[v] = math.Pow((s+0.055)/1.055, 2.4)
 	}
-	return math.Pow((s+0.055)/1.055, 2.4)
+	return t
+}()
+
+func srgbLinear(v uint8) float64 {
+	return srgbTable[v]
 }
 
 // relLuminance is the WCAG relative luminance of a colour's RGB channels.

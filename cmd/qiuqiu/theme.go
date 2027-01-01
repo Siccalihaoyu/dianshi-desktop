@@ -1,6 +1,9 @@
 package main
 
 import (
+	"sync"
+	"sync/atomic"
+
 	"github.com/egoist/mygo/plugins/glass"
 	"github.com/egoist/mygo/ui"
 )
@@ -162,10 +165,58 @@ func paletteFor(c *ui.Context) appPalette {
 	return paletteForPrefs(c.Preferences())
 }
 
+// paletteKey is everything a palette's colours depend on: the skin worn, the two
+// accessibility switches, and whether it is being built for a preview tile.
+type paletteKey struct {
+	skin          string
+	reduce, highc bool
+	preview       bool
+}
+
+// paletteMemo holds palettes already built for a key, so the contrast guard runs
+// once per skin instead of once per card per frame.
+var paletteMemo = struct {
+	sync.Mutex
+	entries map[paletteKey]appPalette
+}{entries: map[paletteKey]appPalette{}}
+
 // paletteForPrefs builds the palette for one set of accessibility preferences
 // and the active skin. Kept separate from *ui.Context so tests can audit every
 // skin's contrast without a live window.
+//
+// The result is memoised: paletteFor is called by every card, and building a
+// palette runs guardSkinContrast, which measures each token against every
+// wallpaper stop, glass tint and pill fill. That was ~1 ms a call, so a page of
+// a hundred cards spent ~100 ms of build time per frame re-deriving colours that
+// only change when the skin or a preference does.
 func paletteForPrefs(prefs ui.Preferences) appPalette {
+	key := paletteKey{reduce: prefs.ReduceTransparency, highc: prefs.HighContrast, preview: previewPalette}
+	if activeSkin != nil {
+		key.skin = activeSkin.ID
+	}
+	paletteMemo.Lock()
+	if p, ok := paletteMemo.entries[key]; ok {
+		paletteMemo.Unlock()
+		return p
+	}
+	paletteMemo.Unlock()
+
+	p := buildPalette(prefs)
+
+	paletteMemo.Lock()
+	paletteMemo.entries[key] = p
+	paletteMemo.Unlock()
+	return p
+}
+
+// paletteBuilds counts how many palettes were actually derived, so a test can
+// prove paletteFor reuses the memo instead of rebuilding one per call.
+var paletteBuilds atomic.Int64
+
+// buildPalette is paletteForPrefs without the memo: it lays the tokens down and
+// runs the contrast guard over the finished set.
+func buildPalette(prefs ui.Preferences) appPalette {
+	paletteBuilds.Add(1)
 	p := appPalette{
 		reduceTransparency: prefs.ReduceTransparency,
 		highContrast:       prefs.HighContrast,
