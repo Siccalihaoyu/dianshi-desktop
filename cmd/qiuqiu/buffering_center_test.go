@@ -7,6 +7,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/arixbit/qiuqiu-desktop/internal/iptv"
 	"github.com/arixbit/qiuqiu-desktop/internal/proxy"
 	"github.com/egoist/mygo/ui"
 )
@@ -72,6 +73,27 @@ func TestBufferingCenterOverlay(t *testing.T) {
 		}
 		if tt.HasText("正在打开：夸克网盘 · 第一期-4K") || tt.HasText("加载中…") {
 			t.Fatalf("adopted episode opening kept redundant opening/bottom loading text: %v", tt.Texts())
+		}
+	})
+
+	t.Run("radio tunes in on its own stage without the television loading still", func(t *testing.T) {
+		a := newPlayerTestApp(t)
+		a.playingLive = true
+		a.live.channels = []iptv.Channel{{Name: "中国之声 FM106.1", Group: "01 国内电台"}}
+		a.live.playingChannel = 0
+		a.live.started = time.Now()
+		a.player = &bufferingStubPlayer{mediaPlayer: a.player, ready: false, buffering: true}
+		tt := ui.NewTester(a.view, 1120, 760)
+		tt.Frame()
+		if _, ok := tt.Find("缓冲加载指示"); ok {
+			t.Fatalf("radio must not fall back to the television loading screen: %v", tt.Texts())
+		}
+		// The station's own stage carries the wait instead.
+		if !tt.HasText("正在播放 · 电台") || !tt.HasText("FM 106.1") {
+			t.Fatalf("radio stage plate missing while tuning in: %v", tt.Texts())
+		}
+		if !tt.HasText("中国之声") {
+			t.Fatalf("radio stage did not name the station: %v", tt.Texts())
 		}
 	})
 

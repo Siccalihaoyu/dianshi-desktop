@@ -972,6 +972,13 @@ func (a *app) showingBufferingCenter(p mediaPlayer) bool {
 	if p == nil || a.hasPlayerFailureOverlay(p) || a.running(jobPlay) || p.Err() != nil {
 		return false
 	}
+	// A radio station has its own stage — the set's dark cloth and a live level
+	// meter — which is already on screen while the stream tunes in. The loading
+	// still belongs to television, so tuning a station never swaps art under
+	// the listener.
+	if _, radio := a.radioOnAir(); radio {
+		return false
+	}
 	if !p.Ready() && a.isLiveStream() && time.Since(a.live.started) >= 15*time.Second {
 		return false
 	}
@@ -1010,6 +1017,13 @@ func (a *app) playerState(c *ui.Context, p mediaPlayer, availW, availH, safeTop,
 	// unready after 15s keeps the pill with its status text.
 	if a.showingBufferingCenter(p) {
 		a.playerBufferingCenter(c)
+		return
+	}
+	// The radio stage speaks for itself: it is already up, says which station is
+	// on air, and the meter keeps moving while the stream tunes in. A status
+	// pill on top of it would only repeat the station name, so radio stays
+	// quiet until it actually fails — the failure overlay above handles that.
+	if _, radio := a.radioOnAir(); radio {
 		return
 	}
 	liveLongLoad := !p.Ready() && a.isLiveStream() && time.Since(a.live.started) >= 15*time.Second
