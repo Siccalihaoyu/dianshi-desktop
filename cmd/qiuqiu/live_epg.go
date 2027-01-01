@@ -487,7 +487,29 @@ func diypCacheKey(epgURL string, ch iptv.Channel, day time.Time) string {
 	return epgURL + "\x00" + liveFavoriteKey(ch.Name) + "\x00" + day.Local().Format("2006-01-02")
 }
 
+// replayDay resolves the day the schedule panel is showing: today, or an
+// earlier day while browsing the replay window.
+func (a *app) replayDay() time.Time {
+	now := a.liveNow()
+	day := time.Date(now.Year(), now.Month(), now.Day(), 0, 0, 0, 0, now.Location())
+	offset := a.live.replayDayOffset
+	if offset < 0 {
+		offset = 0
+	}
+	return day.AddDate(0, 0, -offset)
+}
+
 func (a *app) channelEPGPrograms(ch iptv.Channel) []iptv.Program {
+	progs := a.sourceEPGPrograms(ch, a.replayDay())
+	if len(progs) > 0 {
+		return progs
+	}
+	return a.cntvPrograms(ch, a.replayDay())
+}
+
+// sourceEPGPrograms reads the programme guide the playlist's own EPG URL
+// provides, which is empty for playlists that ship no EPG or an unreachable one.
+func (a *app) sourceEPGPrograms(ch iptv.Channel, day time.Time) []iptv.Program {
 	epgURL := a.activeEPGURL()
 	if epgURL == "" {
 		return nil
@@ -501,13 +523,26 @@ func (a *app) channelEPGPrograms(ch iptv.Channel) []iptv.Program {
 	}
 	if a.live.xmltvCache != nil {
 		if guide := a.live.xmltvCache[epgURL]; guide != nil {
-			return guide.ProgramsForDay(ch, now)
+			return guide.ProgramsForDay(ch, day)
 		}
 	}
 	return nil
 }
 
 func (a *app) channelEPGCurrent(ch iptv.Channel) (current, next *iptv.Program) {
+	now := a.liveNow()
+	if cur, nxt := a.sourceEPGCurrent(ch); cur != nil {
+		return cur, nxt
+	}
+	if progs := a.cntvPrograms(ch, now); len(progs) > 0 {
+		return iptv.CurrentAndNextPrograms(progs, now)
+	}
+	return nil, nil
+}
+
+// sourceEPGCurrent reports the current and next programme from the playlist's
+// own EPG URL.
+func (a *app) sourceEPGCurrent(ch iptv.Channel) (current, next *iptv.Program) {
 	epgURL := a.activeEPGURL()
 	if epgURL == "" {
 		return nil, nil
@@ -537,12 +572,26 @@ func (a *app) playCatchupProgram(channelIndex, streamIndex int, prog iptv.Progra
 	}
 	replayURL, ok := iptv.CatchupURL(ch, streamIndex, prog, a.liveNow())
 	if !ok {
+		// The playlist has no catchup metadata for this channel; fall back to
+		// the CCTV web schedule, which still holds seven days of the programme.
+		if _, isCNTV := cntvCodeOf(ch); isCNTV {
+			return a.playCNTVReplay(channelIndex, streamIndex, prog)
+		}
 		a.setNotice("该频道暂不支持回看或节目已超出回看天数")
 		return false
 	}
+	return a.startCatchupPlayback(channelIndex, streamIndex, prog, replayURL, ch.Streams[streamIndex].Headers)
+}
+
+// startCatchupPlayback opens a resolved replay address and marks it as the
+// current, seekable playback instead of a live stream.
+func (a *app) startCatchupPlayback(channelIndex, streamIndex int, prog iptv.Program, replayURL string, headers map[string]string) bool {
+	ch := a.live.channels[channelIndex]
+	if streamIndex < 0 || streamIndex >= len(ch.Streams) {
+		streamIndex = 0
+	}
 	a.prepareExternalPlayback()
 	a.cancelJob(jobLive)
-	headers := ch.Streams[streamIndex].Headers
 	started := time.Now()
 	var opened bool
 	lower := strings.ToLower(replayURL)
@@ -564,6 +613,55 @@ func (a *app) playCatchupProgram(channelIndex, streamIndex int, prog iptv.Progra
 	return true
 }
 
+// replayDayChips renders the replay window's dates above the programme list so
+// the last seven days stay reachable instead of only today.
+func (a *app) replayDayChips(c *ui.Context, ch iptv.Channel, pad float32) {
+	days := iptv.ReplayDays(ch)
+	if days <= 0 {
+		return
+	}
+	today := a.liveNow()
+	base := time.Date(today.Year(), today.Month(), today.Day(), 0, 0, 0, 0, today.Location())
+	ui.Row(c.Key("epg-days")).FillWidth().Padding(0, pad, 8, pad).Gap(6).Children(func() {
+		for offset := 0; offset < days; offset++ {
+			d := base.AddDate(0, 0, -offset)
+			label := d.Format("01-02")
+			switch offset {
+			case 0:
+				label = "今天"
+			case 1:
+				label = "昨天"
+			case 2:
+				label = "前天"
+			}
+			key := fmt.Sprintf("epg-day-%d", offset)
+			selected := a.live.replayDayOffset == offset
+			btn := ui.ButtonBase(c.Key(key)).Padding(5, 9).Radius(8).Center().Cursor(ui.CursorPointer).
+				Label(label).Tooltip(d.Format("2006-01-02") + " 节目单")
+			bg := ui.RGBA(255, 255, 255, 0.06)
+			border := ui.RGBA(255, 255, 255, 0.12)
+			if selected {
+				bg = playerCoralSoft
+				border = playerCoralBorder
+			} else if btn.Hovered() {
+				bg = ui.RGBA(255, 255, 255, 0.14)
+			}
+			btn.Background(btn.AnimateColor("epgday-bg-"+label, bg, animColor)).Border(1, border)
+			applyPressPose(btn)
+			btn.Children(func() {
+				color := playerMutedText
+				if selected {
+					color = playerText
+				}
+				ui.Text(c, label).FontSize(11).Bold().TextColor(color).SingleLine().PassThrough()
+			})
+			if btn.Clicked() && !selected {
+				a.live.replayDayOffset = offset
+			}
+		}
+	})
+}
+
 // panelChannelEPG renders the current channel's daily program schedule and
 // clickable catchup replay buttons for past broadcasts.
 func (a *app) panelChannelEPG(c *ui.Context, pad float32) {
@@ -572,22 +670,27 @@ func (a *app) panelChannelEPG(c *ui.Context, pad float32) {
 		return
 	}
 	ch := live.channels[live.playingChannel]
-	epgURL := a.activeEPGURL()
-	if epgURL == "" {
-		ui.Box(c).FillWidth().Padding(0, pad).Children(func() {
-			ui.Text(c, "当前直播源未提供 EPG 节目单地址。").FontSize(13).TextColor(ui.RGBA(248, 249, 255, 0.72))
-		})
-		return
+	day := a.replayDay()
+	a.ensureCNTVGuide(ch, day)
+	if iptv.SupportsReplay(ch) {
+		a.replayDayChips(c, ch, pad)
 	}
 	progs := a.channelEPGPrograms(ch)
 	if len(progs) == 0 {
+		loading, reason := a.cntvGuideStatus(ch, day)
+		epgURL := a.activeEPGURL()
 		ui.Box(c).FillWidth().Padding(0, pad).Children(func() {
-			if a.running(jobEPG) {
+			switch {
+			case loading || a.running(jobEPG):
 				ui.Text(c, "正在加载节目单…").FontSize(13).TextColor(ui.RGBA(248, 249, 255, 0.75))
-			} else if live.epgErr != "" {
+			case reason != "":
+				ui.Text(c, reason).FontSize(12).TextColor(ui.RGB(255, 166, 130))
+			case live.epgErr != "":
 				ui.Text(c, "节目单加载失败："+live.epgErr).FontSize(12).TextColor(ui.RGB(255, 166, 130))
-			} else {
-				ui.Text(c, "暂无该频道今日节目单").FontSize(13).TextColor(ui.RGBA(248, 249, 255, 0.72))
+			case epgURL == "":
+				ui.Text(c, "当前直播源未提供 EPG 节目单地址。").FontSize(13).TextColor(ui.RGBA(248, 249, 255, 0.72))
+			default:
+				ui.Text(c, "暂无该频道当日节目单").FontSize(13).TextColor(ui.RGBA(248, 249, 255, 0.72))
 			}
 		})
 		return
@@ -599,8 +702,8 @@ func (a *app) panelChannelEPG(c *ui.Context, pad float32) {
 			for i, prog := range progs {
 				isLive := prog.LiveAt(now)
 				isCatchup := live.catchupProgram != nil && live.catchupProgram.Start.Equal(prog.Start) && live.catchupProgram.Title == prog.Title
-				canReplay := prog.EndedAt(now) && iptv.SupportsCatchup(ch)
-				if canReplay {
+				canReplay := prog.EndedAt(now) && iptv.SupportsReplay(ch)
+				if canReplay && iptv.SupportsCatchup(ch) {
 					_, canReplay = iptv.CatchupURL(ch, live.playingStream, prog, now)
 				}
 				bg := ui.RGBA(255, 255, 255, 0.05)

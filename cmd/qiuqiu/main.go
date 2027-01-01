@@ -2,6 +2,8 @@
 package main
 
 import (
+	"context"
+	"fmt"
 	"log"
 	"net/url"
 	"os"
@@ -796,8 +798,118 @@ func main() {
 				}
 			}
 		}
+		// DIANSHI_LIVE_CHANNEL names a station to start playing straight away,
+		// DIANSHI_LIVE_PANEL=epg opens its schedule beside the picture, and
+		// DIANSHI_REPLAY_PROBE=1 replays the latest finished programme, so the
+		// catch-up flow can be captured without driving the mouse.
+		if want := strings.TrimSpace(os.Getenv("DIANSHI_LIVE_CHANNEL")); want != "" {
+			openEPG := strings.EqualFold(strings.TrimSpace(os.Getenv("DIANSHI_LIVE_PANEL")), "epg")
+			probeReplay := strings.TrimSpace(os.Getenv("DIANSHI_REPLAY_PROBE")) == "1"
+			go func() {
+				for i := 0; i < 24; i++ {
+					time.Sleep(1500 * time.Millisecond)
+					if a.closed || a.window == nil {
+						return
+					}
+					done := false
+					a.window.Update(func() {
+						if a.closed || len(a.live.channels) == 0 {
+							return
+						}
+						target := strings.ToLower(want)
+						for idx, ch := range a.live.channels {
+							if !strings.Contains(strings.ToLower(ch.Name), target) {
+								continue
+							}
+							a.playLiveChannel(idx, 0)
+							if openEPG {
+								a.panelOpen, a.panelTouched = true, true
+								a.live.panelTab = 1
+							}
+							done = true
+							return
+						}
+					})
+					if !done {
+						continue
+					}
+					if !probeReplay {
+						return
+					}
+					// Wait for the schedule, then try the finished programmes
+					// newest first until one really opens a replay stream.
+					var guests []iptv.Program
+					channel, stream := -1, 0
+					for attempt := 0; attempt < 20 && len(guests) == 0; attempt++ {
+						time.Sleep(1500 * time.Millisecond)
+						if a.closed || a.window == nil {
+							return
+						}
+						a.window.Update(func() {
+							if a.closed || a.live.playingChannel < 0 {
+								return
+							}
+							channel, stream = a.live.playingChannel, a.live.playingStream
+							ch := a.live.channels[channel]
+							progs := a.channelEPGPrograms(ch)
+							now := a.liveNow()
+							guests = guests[:0]
+							for p := len(progs) - 1; p >= 0 && len(guests) < 6; p-- {
+								if progs[p].EndedAt(now) {
+									guests = append(guests, progs[p])
+								}
+							}
+						})
+					}
+					probeLog(fmt.Sprintf("guests=%d channel=%d", len(guests), channel))
+					for _, prog := range guests {
+						if a.closed || a.window == nil {
+							return
+						}
+						target := prog
+						code, hasCode := "", false
+						a.window.Update(func() {
+							if a.closed || channel < 0 {
+								return
+							}
+							code, hasCode = cntvCodeOf(a.live.channels[channel])
+						})
+						probeLog(fmt.Sprintf("guest %s %q code=%q ok=%v", target.Start.Format("15:04"), target.Title, code, hasCode))
+						if !hasCode {
+							continue
+						}
+						ctx, cancel := context.WithTimeout(context.Background(), 25*time.Second)
+						replay, _, err := iptv.ResolveCNTVReplay(ctx, a.live.epgClient, code, target.Start, target.Start)
+						cancel()
+						if err != nil {
+							probeLog(fmt.Sprintf("  resolve failed: %v", err))
+							continue
+						}
+						probeLog(fmt.Sprintf("  resolve ok: %s", replay))
+						a.window.Update(func() {
+							if a.closed {
+								return
+							}
+							a.panelOpen, a.panelTouched = true, true
+							a.live.panelTab = 1
+							a.startCatchupPlayback(channel, stream, target, replay, nil)
+						})
+						for tick := 0; tick < 12; tick++ {
+							time.Sleep(500 * time.Millisecond)
+							live := false
+							a.window.Update(func() { live = !a.closed && a.live.catchupProgram != nil })
+							if live {
+								probeLog("  replay is playing")
+								return
+							}
+						}
+						probeLog("  replay did not start")
+					}
+					return
+				}
+			}()
+		}
 		if runtime.GOOS == "windows" {
-			// The content under the caption buttons always has a dark background.
 			win.SetWindowButtonsTheme(mygo.ThemeDark)
 			fitMainWindow(win)
 			win.OnUnmaximize(func() { win.Update(func() { fitMainWindow(win) }) })
@@ -870,4 +982,19 @@ func windowBoundsInWorkArea(bounds, work mygo.Rectangle) mygo.Rectangle {
 	bounds.X = min(max(bounds.X, work.X), work.X+work.Width-bounds.Width)
 	bounds.Y = min(max(bounds.Y, work.Y), work.Y+work.Height-bounds.Height)
 	return bounds
+}
+
+// probeLog appends one line to the acceptance log used while checking the live
+// replay flow headlessly.
+func probeLog(line string) {
+	path := strings.TrimSpace(os.Getenv("DIANSHI_REPLAY_PROBE_LOG"))
+	if path == "" || line == "" {
+		return
+	}
+	f, err := os.OpenFile(path, os.O_APPEND|os.O_CREATE|os.O_WRONLY, 0o644)
+	if err != nil {
+		return
+	}
+	defer f.Close()
+	fmt.Fprintf(f, "%s %s\n", time.Now().Format("15:04:05"), line)
 }

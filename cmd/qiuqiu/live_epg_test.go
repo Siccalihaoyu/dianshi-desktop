@@ -418,6 +418,7 @@ func TestLiveDIYPEPGFastChannelSwitchDoesNotDeadlock(t *testing.T) {
 	}
 	a.live.epgClient = srv.Client()
 	a.live.nowFn = func() time.Time { return now }
+	a.live.cntvOff = true
 	a.live.sources = []iptv.Source{{Name: "TVBox直播", EPG: srv.URL + "/diyp?ch={name}&date={date}"}}
 	a.live.selectedSource = 0
 	a.live.channels = []iptv.Channel{
@@ -696,5 +697,3 @@ func TestSingleChannelLiveSourceOpensEPGPanel(t *testing.T) {
 		t.Fatalf("single-channel live without EPG unexpectedly showed channel toggle: %v", tt.Texts())
 	}
 }
-
-

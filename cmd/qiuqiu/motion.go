@@ -526,17 +526,20 @@ func slidingSegmented(c *ui.Context, groupKey string, selected *int, labels ...s
 			fg := opt.AnimateColor("seg-fg", fgTarget, animColor)
 			applyPressPose(opt)
 			opt.Children(func() {
+				// The active pill is an absolutely positioned layer, so it
+				// paints above the flow content: the selected label has to live
+				// inside the pill instead of behind it, or it disappears.
 				if on {
 					ui.Box(c.Key(fmt.Sprintf("seg-thumb-%s-%d", groupKey, i))).Absolute().Fill().Radius(7).
 						Background(p.surfaceSelected).
 						Border(1, p.borderControl).
 						Transition(transMatchIndicator(segmentedThumbMatch{group: groupKey}, false)).
-						PassThrough()
+						Center().PassThrough().Children(func() {
+						ui.Text(c, label).FontSize(12).Bold().TextColor(fg).SingleLine().PassThrough()
+					})
+					return
 				}
-				txt := ui.Text(c, label).FontSize(12).TextColor(fg).SingleLine().PassThrough()
-				if on {
-					txt.Bold()
-				}
+				ui.Text(c, label).FontSize(12).TextColor(fg).SingleLine().PassThrough()
 			})
 		}
 	})

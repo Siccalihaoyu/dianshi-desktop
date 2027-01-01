@@ -67,6 +67,7 @@ const (
 	jobWebDAVScan                       // scanning a WebDAV server for videos
 	jobOpenList                         // browsing or searching an OpenList server
 	jobShareCard                        // rendering a shareable poster card in the detail dialog
+	jobCNTVReplay                       // resolving a past programme into its CCTV replay video
 	jobSlots
 )
 

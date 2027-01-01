@@ -78,9 +78,11 @@ type liveBrowser struct {
 	diypLoadingKey           string
 	epgErr                   string
 	epgClient                *http.Client
+	cntvOff                  bool // 关闭央视网节目单/回看兜底（测试用）
 	nowFn                    func() time.Time
 	state                    liveStateStore
 	panelTab                 int // 0=频道, 1=节目单
+	replayDayOffset          int // 节目单查看的日期偏移，0=今天，最大到可回看天数
 	catchupProgram           *iptv.Program
 	groupsCache              []string
 	groupCountsCache         map[string]int
@@ -255,7 +257,7 @@ func (l *liveBrowser) catchupCount() int {
 		if isRadioChannel(ch) != l.radioOnly {
 			continue
 		}
-		if iptv.SupportsCatchup(ch) {
+		if iptv.SupportsReplay(ch) {
 			count++
 		}
 	}
@@ -289,7 +291,7 @@ func (l *liveBrowser) filteredChannels(withQuery bool) []int {
 				continue
 			}
 		} else if l.group == liveGroupCatchup {
-			if !iptv.SupportsCatchup(channel) {
+			if !iptv.SupportsReplay(channel) {
 				continue
 			}
 		} else if l.group != "" && channel.Group != l.group {
@@ -1160,6 +1162,7 @@ func (a *app) startLiveChannel(index, streamIndex, attempts int) bool {
 			}
 			a.recordLastLiveChannel(index, streamIndex)
 			a.ensureChannelDIYPEPG(channel)
+			a.ensureCNTVGuide(channel, a.replayDay())
 			a.syncNowPlaying()
 			return true
 		}
@@ -1295,9 +1298,9 @@ func tidyChannelName(name string) string {
 func liveCatchupBadge(c *ui.Context, p appPalette, ch iptv.Channel) {
 	label := "可回看"
 	hint := "该频道支持回放已播出的节目"
-	if ch.CatchupDays > 0 {
-		label = fmt.Sprintf("回看 %d 天", ch.CatchupDays)
-		hint = fmt.Sprintf("该频道支持回放最近 %d 天已播出的节目", ch.CatchupDays)
+	if days := iptv.ReplayDays(ch); days > 0 {
+		label = fmt.Sprintf("回看 %d 天", days)
+		hint = fmt.Sprintf("该频道支持回放最近 %d 天已播出的节目", days)
 	}
 	ui.Row(c).Shrink(0).Height(18).Padding(0, 7).Radius(999).AlignItems(ui.Center).
 		Background(p.accentSoft).Border(1, p.accentBorder).Label(label).Tooltip(hint).Children(func() {
@@ -1373,9 +1376,6 @@ func (a *app) liveChannelCard(c *ui.Context, index int, isLast bool) {
 						cardTitle = radioTitle(channel.Name)
 					}
 					ui.Text(c, cardTitle).FontSize(14).Bold().TextColor(p.text).SingleLine().Grow(1).MinWidth(0)
-					if !live.radioOnly && iptv.SupportsCatchup(channel) {
-						liveCatchupBadge(c, p, channel)
-					}
 				})
 				epgNow, _ := a.channelEPGCurrent(channel)
 				nowTitle := ""
@@ -1410,8 +1410,20 @@ func (a *app) liveChannelCard(c *ui.Context, index int, isLast bool) {
 						meta = strings.Join(parts, "   ·   ")
 					}
 				}
-				if meta != "" {
-					ui.Text(c, meta).FontSize(10.5).TextColor(p.textFaint).SingleLine()
+				canReplay := !live.radioOnly && iptv.SupportsReplay(channel)
+				if meta != "" || canReplay {
+					ui.Row(c).FillWidth().Gap(8).AlignItems(ui.Center).Children(func() {
+						if meta != "" {
+							ui.Text(c, meta).FontSize(10.5).TextColor(p.textFaint).SingleLine().Grow(1).MinWidth(0)
+						} else {
+							ui.Spacer(c)
+						}
+						// The replay window sits on the metadata line so the
+						// station name keeps its full width.
+						if canReplay {
+							liveCatchupBadge(c, p, channel)
+						}
+					})
 				}
 			})
 		})
