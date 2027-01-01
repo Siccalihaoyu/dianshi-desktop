@@ -27,11 +27,11 @@ var wallThumbFS embed.FS
 var loadBackdropFS embed.FS
 
 var (
-	wallMu           sync.Mutex
-	wallDecoded      = map[string]ui.ImageSource{}
-	thumbDecoded     = map[string]ui.ImageSource{}
-	backdropOnce     sync.Once
-	backdropDecoded  ui.ImageSource
+	wallMu          sync.Mutex
+	wallDecoded     = map[string]ui.ImageSource{}
+	thumbDecoded    = map[string]ui.ImageSource{}
+	backdropOnce    sync.Once
+	backdropDecoded ui.ImageSource
 )
 
 // loadWall decodes one picture on first request and remembers the miss, so a

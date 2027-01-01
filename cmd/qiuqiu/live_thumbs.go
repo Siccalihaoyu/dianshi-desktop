@@ -4,12 +4,14 @@ import (
 	"context"
 	"encoding/json"
 	"hash/fnv"
+	"image"
 	"image/png"
 	"math"
 	"os"
 	"os/exec"
 	"path/filepath"
 	"runtime"
+	"sort"
 	"strconv"
 	"strings"
 	"sync"
@@ -25,7 +27,7 @@ import (
 // the live wall into a picture grid instead of a wall of monograms.
 
 const (
-	channelThumbVersion  = "tv3"
+	channelThumbVersion  = "tv5"
 	channelThumbMinBytes = 1500
 	channelThumbWorkers  = 8
 	channelThumbTimeout  = 13 * time.Second
@@ -537,7 +539,6 @@ func (a *app) captureChannelThumb(req thumbRequest) {
 		a.clearThumbBlank(req.key)
 		return
 	}
-	tmp := out + ".tmp.png"
 	target, headers := splitStreamURL(req.url)
 
 	ua := "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120 Safari/537.36"
@@ -554,46 +555,77 @@ func (a *app) captureChannelThumb(req thumbRequest) {
 	if len(extra) > 0 {
 		args = append(args, "-headers", strings.Join(extra, "\r\n")+"\r\n")
 	}
-	args = append(args, "-i", target, "-frames:v", "1", "-vf", "scale=480:-2", "-y", tmp)
+
+	usable := func(path string) bool {
+		st, err := os.Stat(path)
+		return err == nil && st.Size() >= channelThumbMinBytes
+	}
 
 	// A live stream lands on whatever happens to be on air: a black fade, a
-	// colour slate or the "advertising space available" card some feeds sit on.
-	// Shoot twice and keep the first frame that actually carries a picture;
-	// if both are dead the station simply keeps its logo plate.
-	shoot := func() error {
-		os.Remove(tmp)
-		ctx, cancel := context.WithTimeout(context.Background(), channelThumbTimeout)
-		defer cancel()
-		cmd := exec.CommandContext(ctx, exe, args...)
-		hideWindow(cmd)
-		return cmd.Run()
+	// colour slate, or the "advertising space for rent" card some feeds park on
+	// between programmes. Two frames about a second apart separate the cases:
+	// television never stands still, so an identical pair is a slate, not a
+	// picture, and the station earns the waiting art instead of a poster cover.
+	// Both frames come out of a single ffmpeg connection, because opening the
+	// stream twice doubles the handshakes and gets the wall throttled.
+	prefix := filepath.Join(dir, req.key+".shot")
+	matches, _ := filepath.Glob(prefix + ".*.png")
+	for _, m := range matches {
+		os.Remove(m)
 	}
-	// A dead connection is not worth a second attempt; a frame that arrives but
-	// carries no picture (black fade, slate) is — the next one may be real.
-	if err := shoot(); err != nil {
-		os.Remove(tmp)
+	frameArgs := append(append([]string{}, args...), "-i", target, "-t", "4",
+		"-vf", "fps=5/6,scale=480:-2", "-frames:v", "2", "-y", prefix+".%02d.png")
+	ctx, cancel := context.WithTimeout(context.Background(), channelThumbTimeout)
+	cmd := exec.CommandContext(ctx, exe, frameArgs...)
+	hideWindow(cmd)
+	_ = cmd.Run()
+	cancel()
+	matches, _ = filepath.Glob(prefix + ".*.png")
+	sort.Strings(matches)
+	shots := matches[:0]
+	for _, m := range matches {
+		if usable(m) {
+			shots = append(shots, m)
+			continue
+		}
+		os.Remove(m)
+	}
+	if len(shots) == 0 {
+		// Dead feed, nothing usable: the station gets the waiting art.
 		a.markThumbBlank(req.key)
 		return
 	}
-	if st, err := os.Stat(tmp); err != nil || st.Size() < channelThumbMinBytes {
-		os.Remove(tmp)
+	first := shots[0]
+	second := ""
+	if len(shots) > 1 {
+		second = shots[1]
+	}
+	blankFirst := thumbLooksBlank(first)
+	blankSecond := second != "" && thumbLooksBlank(second)
+	if blankFirst && (second == "" || blankSecond) {
+		for _, m := range shots {
+			os.Remove(m)
+		}
 		a.markThumbBlank(req.key)
 		return
 	}
-	if thumbLooksBlank(tmp) {
-		time.Sleep(1200 * time.Millisecond)
-		if err := shoot(); err != nil {
-			os.Remove(tmp)
-			a.markThumbBlank(req.key)
-			return
+	if second != "" && !blankFirst && !blankSecond && thumbLooksStatic(first, second) {
+		for _, m := range shots {
+			os.Remove(m)
 		}
-		if st, err := os.Stat(tmp); err != nil || st.Size() < channelThumbMinBytes || thumbLooksBlank(tmp) {
-			os.Remove(tmp)
-			a.markThumbBlank(req.key)
-			return
-		}
+		a.markThumbBlank(req.key)
+		return
 	}
-	_ = os.Rename(tmp, out)
+	// Prefer the frame that carries a picture; keep the other as the fallback
+	// when only one of the pair was caught mid-fade.
+	keep, drop := first, second
+	if blankFirst {
+		keep, drop = second, first
+	}
+	if drop != "" {
+		os.Remove(drop)
+	}
+	_ = os.Rename(keep, out)
 	a.clearThumbBlank(req.key)
 	a.thumbs.mu.Lock()
 	a.ensureThumbIndexLocked()
@@ -628,6 +660,58 @@ func (a *app) liveThumbCover(c *ui.Context, ch iptv.Channel, w, h float32, bg ui
 		ui.Image(c, bmp).Fill().Fit(ui.Cover).PassThrough()
 	})
 	return true
+}
+
+// thumbLooksStatic reports whether two frames shot a second apart are the same
+// picture. Broadcast television never holds still that long, so an identical
+// pair is a slate: the "advertising space for rent" cards, a station logo
+// bumper, or a frozen feed. Those are the covers worth swapping for the waiting
+// art, because a poster on the wall says less than an honest placeholder.
+func thumbLooksStatic(first, second string) bool {
+	load := func(path string) image.Image {
+		f, err := os.Open(path)
+		if err != nil {
+			return nil
+		}
+		defer f.Close()
+		img, err := png.Decode(f)
+		if err != nil {
+			return nil
+		}
+		return img
+	}
+	ia, ib := load(first), load(second)
+	if ia == nil || ib == nil {
+		return false
+	}
+	ba, bb := ia.Bounds(), ib.Bounds()
+	if ba.Dx() != bb.Dx() || ba.Dy() != bb.Dy() || ba.Dx() == 0 || ba.Dy() == 0 {
+		return false
+	}
+	var sum, moving, hits float64
+	step := 3
+	for y := 0; y < ba.Dy(); y += step {
+		for x := 0; x < ba.Dx(); x += step {
+			ar, ag, ab, _ := ia.At(ba.Min.X+x, ba.Min.Y+y).RGBA()
+			br, bg, bl, _ := ib.At(bb.Min.X+x, bb.Min.Y+y).RGBA()
+			la := (0.299*float64(ar) + 0.587*float64(ag) + 0.114*float64(ab)) / 257
+			lb := (0.299*float64(br) + 0.587*float64(bg) + 0.114*float64(bl)) / 257
+			d := math.Abs(la - lb)
+			sum += d
+			if d > 8 {
+				moving++
+			}
+			hits++
+		}
+	}
+	if hits == 0 {
+		return false
+	}
+	// A slate is pixel-for-pixel the same card shown twice; real television,
+	// even a locked-off studio shot, shifts far more than half a percent of its
+	// samples. Comparing every sample (not block averages) is what keeps a
+	// talking head from being mistaken for a poster.
+	return sum/hits < 2 && moving/hits < 0.005
 }
 
 // thumbLooksBlank decides whether a captured frame is worth showing. Streams

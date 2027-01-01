@@ -28,7 +28,10 @@ var (
 	iconStarOutline     = ui.MustParseSVG([]byte(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 3.8l2.45 4.97 5.48.8-3.96 3.86.93 5.46L12 16.3l-4.9 2.59.93-5.46-3.96-3.86 5.48-.8z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></svg>`))
 	// iconCatchup marks a channel that can replay its past programmes: an arrow
 	// curving back on itself.
-	iconCatchup         = ui.MustParseSVG([]byte(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M19 12a7 7 0 1 1-2.3-5.2" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/><path d="M19.4 3.9v4.9h-4.9" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/></svg>`))
+	iconCatchup = ui.MustParseSVG([]byte(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M19 12a7 7 0 1 1-2.3-5.2" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/><path d="M19.4 3.9v4.9h-4.9" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/></svg>`))
+	// iconTvOff draws the set the wall falls back to when a station gives no
+	// picture: the rabbit-ear television with a blank screen.
+	iconTvOff = ui.MustParseSVG([]byte(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9 7.2L6.6 3.2M15 7.2l2.4-4" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/><rect x="2.9" y="7.2" width="18.2" height="12.4" rx="2.8" fill="none" stroke="currentColor" stroke-width="1.7"/><rect x="5.9" y="10" width="9.6" height="6.8" rx="1.4" fill="none" stroke="currentColor" stroke-width="1.4"/><circle cx="18.1" cy="11.4" r="1" fill="currentColor"/><circle cx="18.1" cy="15" r="1" fill="currentColor"/></svg>`))
 
 	// Top HUD & Shell
 	iconBack         = ui.MustParseSVG([]byte(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M14.8 5.8L8.6 12l6.2 6.2" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>`))

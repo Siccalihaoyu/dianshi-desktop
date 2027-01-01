@@ -2,6 +2,9 @@ package main
 
 import (
 	"encoding/json"
+	"image"
+	"image/color"
+	"image/png"
 	"os"
 	"path/filepath"
 	"testing"
@@ -94,5 +97,57 @@ func TestLiveBlankIgnoresCapturedChannel(t *testing.T) {
 
 	if a.channelThumbBlank(ch) {
 		t.Fatal("a channel with a captured frame reported itself blank")
+	}
+}
+
+// A slate — the "advertising space for rent" card, a logo bumper, a frozen
+// feed — is the same picture a second later; real television is not. That is
+// the whole difference between a cover worth showing and one that should be
+// swapped for the waiting art.
+func TestThumbLooksStaticSeparatesSlatesFromTelevision(t *testing.T) {
+	dir := t.TempDir()
+	write := func(name string, fill func(x, y int) color.RGBA, offset int) string {
+		img := image.NewRGBA(image.Rect(0, 0, 240, 135))
+		for y := 0; y < 135; y++ {
+			for x := 0; x < 240; x++ {
+				img.Set(x, y, fill(x+offset, y))
+			}
+		}
+		path := filepath.Join(dir, name)
+		f, err := os.Create(path)
+		if err != nil {
+			t.Fatal(err)
+		}
+		defer f.Close()
+		if err := png.Encode(f, img); err != nil {
+			t.Fatal(err)
+		}
+		return path
+	}
+
+	slate := func(x, y int) color.RGBA {
+		if (x/24+y/18)%2 == 0 {
+			return color.RGBA{18, 60, 210, 255}
+		}
+		return color.RGBA{236, 236, 236, 255}
+	}
+	// Colour bars with a moving band: the kind of change a live frame carries.
+	bands := func(x, y int) color.RGBA {
+		if x%40 < 8 {
+			return color.RGBA{255, 255, 255, 255}
+		}
+		return color.RGBA{uint8(20 + (x*3)%200), uint8(30 + (y*2)%180), 90, 255}
+	}
+
+	slotA := write("slot-a.png", slate, 0)
+	slotB := write("slot-b.png", slate, 0)
+	if !thumbLooksStatic(slotA, slotB) {
+		t.Fatal("an identical pair of ad-slate frames was taken for television")
+	}
+
+	liveA := write("live-a.png", bands, 0)
+	liveB := write("live-b.png", bands, 13)
+	if thumbLooksStatic(liveA, liveB) {
+		t.Fatal("two different live frames were taken for a static slate")
 	}
 }

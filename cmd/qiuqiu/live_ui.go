@@ -1306,24 +1306,17 @@ func liveCatchupBadge(c *ui.Context, p appPalette, ch iptv.Channel) {
 }
 
 // liveWaitingCover stands in for a station that gave no picture: a dead feed
-// or an ad slate. It borrows the loading screen's switched-off set so the wall
-// reads "waiting for signal" instead of "broken image".
+// or an ad slate. The still that backs the loading screen turns to mush at
+// 120×68, so the tile states the same thing in the interface's own language: the
+// switched-off set, dimmed, with the reason spelled out underneath.
 func (a *app) liveWaitingCover(c *ui.Context, p appPalette, w, h float32) {
 	ui.Box(c).Size(w, h).Radius(7).Clip().Background(p.surfaceSubtle).Border(1, p.border).
 		Center().Children(func() {
-		ui.Box(c).Absolute().Top(0).Left(0).Right(0).Bottom(0).PassThrough().Children(func() {
-			if still := loadBackdrop(); still != nil {
-				ui.Image(c, still).Fill().Fit(ui.Cover).Cache().PassThrough()
-			}
-			ui.Box(c).Fill().Background(ui.RGBA(3, 5, 10, 0.12)).PassThrough()
-		})
-		// The badge rides in its own absolute layer: the art above is absolute,
-		// so a flow child would be painted underneath it.
-		ui.Box(c).Absolute().Top(0).Left(0).Right(0).Bottom(0).Center().PassThrough().Children(func() {
-			ui.Row(c).Shrink(0).Height(15).Padding(0, 6).Radius(999).AlignItems(ui.Center).
-				Background(ui.RGBA(0, 0, 0, 0.52)).Label("等待信号").Children(func() {
-				ui.Text(c, "等待信号").FontSize(9).Bold().TextColor(ui.RGBA(255, 255, 255, 0.92)).SingleLine()
+		ui.Column(c).Shrink(0).Gap(5).AlignItems(ui.Center).PassThrough().Children(func() {
+			ui.Box(c).Shrink(0).Size(26, 26).Center().Children(func() {
+				ui.Icon(c, iconTvOff).Size(26, 26).TextColor(p.textMuted.Alpha(0.78)).PassThrough()
 			})
+			ui.Text(c, "等待信号").FontSize(9.5).Bold().TextColor(p.textMuted).SingleLine()
 		})
 	})
 }
