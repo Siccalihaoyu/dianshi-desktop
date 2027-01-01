@@ -39,7 +39,7 @@ func (a *app) musicHomeView(c *ui.Context, p appPalette) {
 	ui.Column(c).Fill().Gap(16).Children(func() {
 		ui.Row(c).FillWidth().Gap(10).AlignItems(ui.Center).Children(func() {
 			sf := ui.SearchField(c, &a.music.query).Label("音乐搜索").
-				Placeholder("歌名、歌手或专辑").Grow(1).MaxWidth(560).MinWidth(0).Radius(999)
+				Placeholder("歌名、歌手或专辑，中英日韩都行").Grow(1).MaxWidth(560).MinWidth(0).Radius(999)
 			sfBorder := p.borderControl
 			if sf.Hovered() {
 				sfBorder = ui.RGBA(255, 255, 255, 0.22)
@@ -93,11 +93,28 @@ func (a *app) musicHomeView(c *ui.Context, p appPalette) {
 			}
 			if len(charts) > 0 {
 				sectionTitle(c, "排行榜", len(charts), "榜")
-				ui.Row(c).FillWidth().Gap(14).AlignItems(ui.Stretch).Children(func() {
-					for i, pl := range charts {
-						a.musicChartRow(c, p, pl, i, len(charts))
+				for gi, group := range musicChartGroups {
+					rows := musicChartsInGroup(charts, group.Key)
+					if len(rows) == 0 {
+						continue
 					}
-				})
+					if gi > 0 {
+						ui.Box(c).FillWidth().Height(6)
+					}
+					musicChartGroupHeader(c, p, group, len(rows))
+					perRow := 4
+					for start := 0; start < len(rows); start += perRow {
+						end := start + perRow
+						if end > len(rows) {
+							end = len(rows)
+						}
+						ui.Row(c).FillWidth().Gap(14).AlignItems(ui.Stretch).Children(func() {
+							for i := start; i < end; i++ {
+								a.musicChartRow(c, p, rows[i], i, group.Lead)
+							}
+						})
+					}
+				}
 			}
 			if len(rec) > 0 {
 				recState := a.shelfState("music-recommended")
@@ -119,10 +136,26 @@ func (a *app) musicHomeView(c *ui.Context, p appPalette) {
 	})
 }
 
-// musicChartRow is one chart in the charts strip: a horizontal card that shares
-// the row width with its siblings, so four charts fill the page instead of
-// huddling in the top-left corner.
-func (a *app) musicChartRow(c *ui.Context, p appPalette, pl musicPlaylist, index, total int) {
+// musicChartGroupHeader labels one block of the chart shelf: the block name, a
+// one-line note about what is in it, and how many charts it holds.
+func musicChartGroupHeader(c *ui.Context, p appPalette, group musicChartGroup, total int) {
+	ui.Row(c).FillWidth().Gap(9).AlignItems(ui.Center).Padding(6, 0, 0, 0).Children(func() {
+		ui.Box(c).Size(3, 13).Radius(2).Shrink(0).LinearGradient(primaryGradient(p))
+		ui.Text(c, group.Label).FontSize(14).Bold().LetterSpacing(-0.1).TextColor(p.text).SingleLine().Shrink(0)
+		if group.Note != "" {
+			ui.Text(c, group.Note).FontSize(11.5).TextColor(p.textFaint).SingleLine().Shrink(0)
+		}
+		ui.Spacer(c)
+		ui.Text(c, fmt.Sprintf("%d 榜", total)).FontSize(11).FontFeatures("tnum").
+			TextColor(p.textFaint).SingleLine().Shrink(0)
+	})
+}
+
+// musicChartRow is one chart: a horizontal card that shares the row width with
+// its siblings, so four charts fill the page instead of huddling in the
+// top-left corner. Headline charts carry their rank; the rest carry the chart's
+// refresh cadence.
+func (a *app) musicChartRow(c *ui.Context, p appPalette, pl musicPlaylist, index int, lead bool) {
 	card := ui.Row(c.Key(fmt.Sprintf("music-chart-%s-%d", pl.ID, index))).Grow(1).MinWidth(0).
 		Height(88).Padding(10).Gap(12).Radius(16).AlignItems(ui.Center).
 		Cursor(ui.CursorPointer).Label("打开榜单 " + pl.Name).Tooltip(pl.Name)
@@ -133,6 +166,12 @@ func (a *app) musicChartRow(c *ui.Context, p appPalette, pl musicPlaylist, index
 	}
 	card.Background(card.AnimateColor("music-chart-bg", bg, animColor)).
 		Border(1, card.AnimateColor("music-chart-bd", border, animColor))
+	meta := pl.Update
+	if meta == "" || lead {
+		if count := musicPlayCountLabel(pl.PlayCount); count != "" {
+			meta = count
+		}
+	}
 	card.Children(func() {
 		cover := ui.Box(c).Size(68, 68).Radius(12).Clip().Shrink(0).
 			Background(p.surfaceSubtle).
@@ -147,14 +186,16 @@ func (a *app) musicChartRow(c *ui.Context, p appPalette, pl musicPlaylist, index
 		})
 		ui.Column(c).Grow(1).MinWidth(0).Gap(3).Children(func() {
 			ui.Row(c).FillWidth().Gap(6).AlignItems(ui.Center).Children(func() {
-				ui.Text(c, fmt.Sprintf("%02d", index+1)).FontSize(10).Bold().LetterSpacing(0.8).
-					FontFeatures("tnum").TextColor(p.accentText).Shrink(0)
+				if lead {
+					ui.Text(c, fmt.Sprintf("%02d", index+1)).FontSize(10).Bold().LetterSpacing(0.8).
+						FontFeatures("tnum").TextColor(p.accent).Shrink(0)
+				}
 				ui.Text(c, truncateMusicLabel(pl.Name, 12)).FontSize(13).Bold().
 					LetterSpacing(-0.1).TextColor(p.text).SingleLine().Grow(1).MinWidth(0)
 			})
-			if pl.PlayCount > 0 {
-				ui.Text(c, musicPlayCountLabel(pl.PlayCount)+" 播放").FontSize(11).
-					FontFeatures("tnum").TextColor(p.textFaint).SingleLine()
+			if meta != "" {
+				ui.Text(c, meta).FontSize(11).FontFeatures("tnum").
+					TextColor(p.textFaint).SingleLine()
 			} else {
 				ui.Text(c, "榜单").FontSize(11).TextColor(p.textFaint).SingleLine()
 			}
@@ -663,6 +704,17 @@ func (a *app) refreshMusicPage() {
 // from the environment, which is how this page is verified without a mouse.
 func (a *app) musicTestHooks() {
 	m := &a.music
+	// Verification hook: close whatever playlist a restored session left open so
+	// the chart shelf itself can be photographed. It runs every frame, because
+	// the session restore can land after the first one.
+	if os.Getenv("DIANSHI_MUSIC_HOME") == "1" {
+		m.mu.Lock()
+		open := m.openID
+		m.mu.Unlock()
+		if open != "" {
+			a.closeMusicPlaylist()
+		}
+	}
 	m.mu.Lock()
 	if m.hooksDone {
 		m.mu.Unlock()
